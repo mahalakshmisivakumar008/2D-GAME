@@ -4,6 +4,8 @@ export class Renderer {
     this.ctx = canvas.getContext("2d");
     this.assets = assets;
     this.pixelRatio = 1;
+    this.trackLayers = new WeakMap();
+    this.trackPaths = new WeakMap();
   }
 
   setPixelRatio(ratio) {
@@ -17,8 +19,35 @@ export class Renderer {
   }
 
   drawTrack(track, time = 0) {
-    const { ctx } = this;
+    let layer = this.trackLayers.get(track);
+    if (!layer) {
+      layer = document.createElement("canvas");
+      layer.width = 1000;
+      layer.height = 600;
+      this.drawStaticTrack(layer.getContext("2d"), track);
+      this.trackLayers.set(track, layer);
+    }
+
+    this.ctx.drawImage(layer, 0, 0);
+    this.drawAnimatedMarkings(track, time);
+  }
+
+  getTrackPath(track) {
+    let path = this.trackPaths.get(track);
+    if (!path) {
+      path = new Path2D();
+      path.moveTo(...track.segments[0].from);
+      track.segments.forEach((segment) => {
+        path.bezierCurveTo(...segment.control1, ...segment.control2, ...segment.to);
+      });
+      this.trackPaths.set(track, path);
+    }
+    return path;
+  }
+
+  drawStaticTrack(ctx, track) {
     const level = track.level;
+    const path = this.getTrackPath(track);
     ctx.fillStyle = level.sky;
     ctx.fillRect(0, 0, 1000, 600);
 
@@ -37,21 +66,12 @@ export class Renderer {
     ctx.restore();
 
     const drawLoop = (width, color, dash = []) => {
-      ctx.beginPath();
-      ctx.moveTo(...track.segments[0].from);
-      track.segments.forEach((segment) => {
-        ctx.bezierCurveTo(
-          ...segment.control1,
-          ...segment.control2,
-          ...segment.to
-        );
-      });
       ctx.lineWidth = width;
       ctx.strokeStyle = color;
       ctx.setLineDash(dash);
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
-      ctx.stroke();
+      ctx.stroke(path);
       ctx.setLineDash([]);
     };
 
@@ -59,11 +79,6 @@ export class Renderer {
     drawLoop(track.width, "#343b3c");
     drawLoop(track.width - 12, level.surface);
     drawLoop(2, "rgba(255,255,255,0.12)", [13, 15]);
-
-    ctx.save();
-    ctx.lineDashOffset = -(time * 26) % 28;
-    drawLoop(2, "rgba(255,255,255,0.32)", [2, 26]);
-    ctx.restore();
 
     for (let i = 0; i < 14; i += 1) {
       const y = 418 + i * 2.5;
@@ -81,11 +96,23 @@ export class Renderer {
     }
     ctx.restore();
 
-    this.drawTrackDecor(track);
+    this.drawTrackDecor(track, ctx);
   }
 
-  drawTrackDecor(track) {
+  drawAnimatedMarkings(track, time) {
     const { ctx } = this;
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "rgba(255,255,255,0.32)";
+    ctx.setLineDash([2, 26]);
+    ctx.lineDashOffset = -(time * 26) % 28;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.stroke(this.getTrackPath(track));
+    ctx.setLineDash([]);
+    ctx.lineDashOffset = 0;
+  }
+
+  drawTrackDecor(track, ctx = this.ctx) {
     ctx.save();
     ctx.font = "700 10px 'DM Mono', monospace";
     ctx.textAlign = "center";

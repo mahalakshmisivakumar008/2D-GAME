@@ -1,3 +1,11 @@
+export const GAME_STATES = Object.freeze({
+  MENU: "MENU",
+  PLAYING: "PLAYING",
+  PAUSED: "PAUSED",
+  GAME_OVER: "GAME_OVER",
+  LEVEL_COMPLETE: "LEVEL_COMPLETE"
+});
+
 export class StateManager {
   constructor() {
     this.current = null;

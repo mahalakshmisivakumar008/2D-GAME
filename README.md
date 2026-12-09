@@ -32,3 +32,8 @@ Then open `http://localhost:8000` in a modern browser.
 - `src/core/` — engine loop, keyboard input, asset loader, and state manager
 - `src/rendering/` — canvas drawing and HUD
 - `src/game/` — car physics, track geometry, race states, and level definitions
+
+The engine uses a capped 60 Hz fixed-step update inside `requestAnimationFrame`,
+then renders once per frame. Static track artwork is cached per track; animated
+road markings and car/HUD layers are drawn separately. The game states are
+`MENU`, `PLAYING`, `PAUSED`, `GAME_OVER`, and `LEVEL_COMPLETE`.

@@ -43,7 +43,8 @@ export class Track {
     let nearestIndex = 0;
     let nearestDistanceSquared = Infinity;
 
-    this.points.forEach((point, index) => {
+    for (let index = 0; index < this.points.length; index += 1) {
+      const point = this.points[index];
       const dx = x - point.x;
       const dy = y - point.y;
       const distanceSquared = dx * dx + dy * dy;
@@ -51,7 +52,7 @@ export class Track {
         nearestDistanceSquared = distanceSquared;
         nearestIndex = index;
       }
-    });
+    }
 
     return {
       index: nearestIndex,

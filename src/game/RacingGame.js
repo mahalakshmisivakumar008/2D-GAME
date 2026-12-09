@@ -1,4 +1,4 @@
-import { StateManager } from "../core/StateManager.js";
+import { GAME_STATES, StateManager } from "../core/StateManager.js";
 import { Car } from "./Car.js";
 import { LEVELS } from "./levels.js";
 import { Track } from "./track.js";
@@ -18,8 +18,9 @@ export class RacingGame {
     this.player = null;
     this.rivals = [];
     this.track = null;
+    this.menuTrack = new Track(LEVELS[0]);
     this.countdown = 0;
-    this.changeState("menu");
+    this.changeState(GAME_STATES.MENU);
   }
 
   get level() {
@@ -28,9 +29,6 @@ export class RacingGame {
 
   changeState(name) {
     this.states.change(name, {
-      enter: () => {
-        if (name === "racing") this.countdown = 3;
-      },
       update: (dt, input) => this.updateState(name, dt, input),
       render: (renderer) => this.renderState(name, renderer)
     });
@@ -39,6 +37,7 @@ export class RacingGame {
   startRace(levelIndex = this.levelIndex) {
     this.levelIndex = levelIndex;
     this.track = new Track(this.level);
+    this.menuTrack = this.track;
     this.player = new Car({
       x: 290,
       y: 435,
@@ -62,17 +61,18 @@ export class RacingGame {
     this.elapsed = 0;
     this.raceElapsed = 0;
     this.lap = 1;
+    this.countdown = 3;
     this.previousProgress = this.track.nearestPoint(this.player.x, this.player.y).index;
-    this.changeState("racing");
+    this.changeState(GAME_STATES.PLAYING);
   }
 
   update(dt, input) {
-    this.elapsed += dt;
+    if (this.states.currentName !== GAME_STATES.PAUSED) this.elapsed += dt;
     this.states.update(dt, input);
   }
 
   updateState(state, dt, input) {
-    if (state === "menu") {
+    if (state === GAME_STATES.MENU) {
       if (input.wasPressed("ArrowLeft", "KeyA")) {
         this.menuIndex = (this.menuIndex + LEVELS.length - 1) % LEVELS.length;
         this.levelIndex = this.menuIndex;
@@ -89,9 +89,9 @@ export class RacingGame {
       return;
     }
 
-    if (state === "racing") {
+    if (state === GAME_STATES.PLAYING) {
       if (input.wasPressed("Escape", "KeyP")) {
-        this.changeState("paused");
+        this.changeState(GAME_STATES.PAUSED);
         return;
       }
       if (input.wasPressed("KeyR")) {
@@ -110,7 +110,7 @@ export class RacingGame {
       if (this.previousProgress > total * 0.82 && playerProgress < total * 0.18) {
         this.lap += 1;
         if (this.lap > this.level.laps) {
-          this.changeState("levelComplete");
+          this.changeState(GAME_STATES.LEVEL_COMPLETE);
           return;
         }
       }
@@ -121,30 +121,30 @@ export class RacingGame {
         rival.update(dt, input, this.track, speed * this.level.rivalPace);
       });
 
-      if (this.raceElapsed > 120) this.changeState("gameOver");
+      if (this.raceElapsed > 120) this.changeState(GAME_STATES.GAME_OVER);
       return;
     }
 
-    if (state === "paused") {
-      if (input.wasPressed("Escape", "KeyP", "Enter", "Space")) this.changeState("racing");
+    if (state === GAME_STATES.PAUSED) {
+      if (input.wasPressed("Escape", "KeyP", "Enter", "Space")) this.changeState(GAME_STATES.PLAYING);
       if (input.wasPressed("KeyR")) this.startRace(this.levelIndex);
-      if (input.wasPressed("KeyQ")) this.changeState("menu");
+      if (input.wasPressed("KeyQ")) this.changeState(GAME_STATES.MENU);
       return;
     }
 
-    if (state === "levelComplete") {
+    if (state === GAME_STATES.LEVEL_COMPLETE) {
       if (input.wasPressed("Enter", "Space")) {
         if (this.levelIndex < LEVELS.length - 1) this.startRace(this.levelIndex + 1);
-        else this.changeState("menu");
+        else this.changeState(GAME_STATES.MENU);
       }
       if (input.wasPressed("KeyR")) this.startRace(this.levelIndex);
-      if (input.wasPressed("Escape")) this.changeState("menu");
+      if (input.wasPressed("Escape")) this.changeState(GAME_STATES.MENU);
       return;
     }
 
-    if (state === "gameOver") {
+    if (state === GAME_STATES.GAME_OVER) {
       if (input.wasPressed("Enter", "Space", "KeyR")) this.startRace(this.levelIndex);
-      if (input.wasPressed("Escape")) this.changeState("menu");
+      if (input.wasPressed("Escape")) this.changeState(GAME_STATES.MENU);
     }
   }
 
@@ -164,7 +164,7 @@ export class RacingGame {
   }
 
   renderState(state, renderer) {
-    if (state === "menu") {
+    if (state === GAME_STATES.MENU) {
       this.renderMenu(renderer);
       return;
     }
@@ -174,7 +174,7 @@ export class RacingGame {
     renderer.drawCar(this.player);
     renderer.drawHud(this);
 
-    if (state === "racing" && this.countdown > 0) {
+    if (state === GAME_STATES.PLAYING && this.countdown > 0) {
       const number = Math.ceil(this.countdown);
       renderer.drawText(String(number), 500, 285, {
         size: 78,
@@ -183,18 +183,19 @@ export class RacingGame {
         shadowBlur: 24
       });
     }
-    if (state === "paused") this.renderOverlay(renderer, "PAUSED", "ESC / ENTER  RESUME     ·     R  RESTART     ·     Q  MENU");
-    if (state === "levelComplete") {
+    if (state === GAME_STATES.PAUSED) this.renderOverlay(renderer, "PAUSED", "ESC / ENTER  RESUME     ·     R  RESTART     ·     Q  MENU");
+    if (state === GAME_STATES.LEVEL_COMPLETE) {
       const place = this.positionText();
       this.renderOverlay(renderer, "RACE COMPLETE", `${place} PLACE  ·  ENTER / SPACE  ${this.levelIndex < LEVELS.length - 1 ? "NEXT TRACK" : "MAIN MENU"}  ·  R  REPLAY`);
     }
-    if (state === "gameOver") this.renderOverlay(renderer, "TIME EXPIRED", "ENTER / R  TRY AGAIN     ·     ESC  TRACK SELECT");
+    if (state === GAME_STATES.GAME_OVER) this.renderOverlay(renderer, "TIME EXPIRED", "ENTER / R  TRY AGAIN     ·     ESC  TRACK SELECT");
   }
 
   renderMenu(renderer) {
     const { ctx } = renderer;
     const level = this.level;
-    renderer.drawTrack(new Track(level), this.elapsed);
+    if (this.menuTrack.level !== level) this.menuTrack = new Track(level);
+    renderer.drawTrack(this.menuTrack, this.elapsed);
 
     ctx.save();
     ctx.fillStyle = "rgba(12, 18, 19, 0.66)";
@@ -281,7 +282,7 @@ export class RacingGame {
       font: "'DM Mono', Consolas, monospace",
       weight: 400
     });
-    if (this.states.currentName === "levelComplete") {
+    if (this.states.currentName === GAME_STATES.LEVEL_COMPLETE) {
       renderer.drawText(`FINISH TIME  ${this.formatTime(this.raceElapsed)}`, 500, 352, {
         size: 11,
         color: "#aab7ac",
