@@ -204,6 +204,10 @@ __bundleFactories["src/core/InputManager.js"] = function (__bundleExports) {
     "ArrowDown",
     "ArrowLeft",
     "ArrowRight",
+    "KeyW",
+    "KeyA",
+    "KeyS",
+    "KeyD",
     "Backspace",
     "Space"
   ]);
@@ -412,18 +416,18 @@ __bundleFactories["src/game/Car.js"] = function (__bundleExports) {
 
       if (brake) {
         this.speed = this.speed > 0
-          ? Math.max(0, this.speed - 420 * dt)
-          : Math.max(-65, this.speed - 155 * dt);
+          ? Math.max(0, this.speed - 500 * dt)
+          : Math.max(-65, this.speed - 180 * dt);
       } else if (accelerate) {
-        this.speed += (onRoad ? 235 : 105) * dt;
+        this.speed += (onRoad ? 270 : 120) * dt;
       } else {
-        this.speed *= Math.exp(-(handbrake ? 1.8 : 0.52) * dt);
+        this.speed *= Math.exp(-(handbrake ? 1.8 : 0.42) * dt);
       }
       this.speed = Math.max(-65, Math.min(this.speed, maxSpeed));
 
       const speedRatio = Math.min(Math.abs(this.speed) / maxSpeed, 1);
-      const steeringSensitivity = 2.65 * (0.2 + speedRatio * 0.8) * roadGrip;
-      const handbrakeSteering = handbrake ? 1.3 : 1;
+      const steeringSensitivity = 2.15 * (0.32 + speedRatio * 0.68) * roadGrip;
+      const handbrakeSteering = handbrake ? 1.2 : 1;
       this.angle += steering * steeringSensitivity * handbrakeSteering
         * dt * Math.sign(this.speed || 1);
 
@@ -432,8 +436,8 @@ __bundleFactories["src/game/Car.js"] = function (__bundleExports) {
       const lateralX = -forwardY;
       const lateralY = forwardX;
       let lateralSpeed = this.velocityX * lateralX + this.velocityY * lateralY;
-      lateralSpeed += steering * speedRatio * (handbrake ? 95 : 18) * dt;
-      lateralSpeed *= Math.exp(-(handbrake ? 2.8 : 10.5 * roadGrip) * dt);
+      lateralSpeed += steering * speedRatio * (handbrake ? 82 : 12) * dt;
+      lateralSpeed *= Math.exp(-(handbrake ? 3.2 : 12 * roadGrip) * dt);
 
       this.velocityX = forwardX * this.speed + lateralX * lateralSpeed;
       this.velocityY = forwardY * this.speed + lateralY * lateralSpeed;
@@ -1052,8 +1056,8 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
       infield: "#416b48",
       accent: "#d3fb64",
       sky: "#182b27",
-      turnOutset: 160,
-      trackWidth: 160,
+      turnOutset: 210,
+      trackWidth: 176,
       grip: 1,
       practice: true,
       timeLimit: null,
@@ -1122,10 +1126,10 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
       infield: "#70503f",
       accent: "#ffc078",
       sky: "#302522",
-      turnOutset: 185,
-      trackWidth: 96,
-      grip: 0.9,
-      rivalPace: 0.9,
+      turnOutset: 210,
+      trackWidth: 144,
+      grip: 0.96,
+      rivalPace: 0.85,
       timeLimit: 120,
       laps: 1,
       healthDisplay: "points",
@@ -1141,73 +1145,38 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
       },
       obstacles: {
         difficulty: "medium",
-        maxActive: 6,
-        speedMultiplier: 1,
+        maxActive: 3,
+        speedMultiplier: 0.86,
         layout: [
           {
             type: "trafficBarrier",
             progress: 0.11,
             pattern: "verticalSweep",
-            speed: 30,
-            movementBounds: { min: -20, max: 20 },
-            movementInterval: 2.8,
-            warningDuration: 1,
-            movementIndicator: true
-          },
-          {
-            type: "roadBlocker",
-            progress: 0.27,
-            pattern: "horizontalSweep",
-            speed: 32,
-            movementBounds: { min: -20, max: 20 },
-            movementInterval: 2.8,
-            warningDuration: 1,
+            speed: 24,
+            movementBounds: { min: -18, max: 18 },
+            movementInterval: 3.2,
+            warningDuration: 1.2,
             movementIndicator: true
           },
           {
             type: "trafficBarrier",
             progress: 0.49,
             pattern: "horizontalSweep",
-            syncGroup: "synchronized-gates",
-            speed: 30,
-            movementBounds: { min: -20, max: 20 },
-            movementInterval: 2.8,
-            warningDuration: 1,
+            speed: 24,
+            movementBounds: { min: -18, max: 18 },
+            movementInterval: 3.2,
+            warningDuration: 1.2,
             movementIndicator: true
           },
           {
             type: "roadBlocker",
-            progress: 0.58,
-            pattern: "verticalSweep",
-            syncGroup: "synchronized-gates",
-            speed: 30,
-            movementBounds: { min: -20, max: 20 },
-            movementInterval: 2.8,
-            warningDuration: 1,
-            movementIndicator: true
-          },
-          {
-            type: "trafficBarrier",
-            progress: 0.77,
-            pattern: "horizontalSweep",
-            direction: -1,
-            syncGroup: "alternating-gates",
-            speed: 30,
-            movementBounds: { min: -20, max: 20 },
-            movementInterval: 2.8,
-            warningDuration: 1,
-            movementIndicator: true
-          },
-          {
-            type: "roadBlocker",
-            progress: 0.86,
+            progress: 0.82,
             pattern: "alternatingSlide",
             direction: -1,
-            syncGroup: "alternating-gates",
-            speed: 32,
-            movementBounds: { min: -25, max: 25 },
-            movementInterval: 1.25,
-            warningDuration: 1,
+            speed: 25,
+            movementBounds: { min: -20, max: 20 },
+            movementInterval: 1.8,
+            warningDuration: 1.2,
             movementIndicator: true
           }
         ],
@@ -1216,16 +1185,16 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
       challengeSequences: [
         {
           id: "cross-axis",
-          label: "CROSS-AXIS GATES",
-          instruction: "READ THE HORIZONTAL + VERTICAL GAPS",
+          label: "CROSS-AXIS GATE",
+          instruction: "READ THE MOVING GATE AND FIND THE OPEN LANE",
           startProgress: 0.05,
           checkpointId: "split-one",
           points: 350
         },
         {
           id: "synchronized",
-          label: "SYNCHRONIZED GATES",
-          instruction: "TIME THE LINKED MOVEMENT AND FREEZE",
+          label: "MOVING GATE",
+          instruction: "TIME THE SWEEP AND USE TIME FREEZE IF NEEDED",
           startProgress: 0.4,
           checkpointId: "split-two",
           points: 400
@@ -1256,10 +1225,10 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
       infield: "#3b6874",
       accent: "#83e3f3",
       sky: "#10232e",
-      turnOutset: 125,
-      trackWidth: 86,
-      grip: 0.82,
-      rivalPace: 0.93,
+      turnOutset: 210,
+      trackWidth: 136,
+      grip: 0.94,
+      rivalPace: 0.9,
       timeLimit: 100,
       laps: 1,
       starThresholds: {
@@ -1279,86 +1248,58 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
       },
       obstacles: {
         difficulty: "hard",
-        maxActive: 6,
-        speedMultiplier: 1.15,
+        maxActive: 4,
+        speedMultiplier: 1,
         layout: [
           {
             type: "trafficBarrier",
             progress: 0.1,
             pattern: "horizontalSweep",
-            syncGroup: "cross-axis",
-            speed: 58,
-            movementBounds: { min: -24, max: 24 },
-            movementInterval: 2,
+            speed: 40,
+            movementBounds: { min: -20, max: 20 },
+            movementInterval: 2.8,
             warningDuration: 1.2,
-            movementIndicator: true
-          },
-          {
-            type: "roadBlocker",
-            progress: 0.115,
-            pattern: "verticalSweep",
-            syncGroup: "cross-axis",
-            speed: 48,
-            movementBounds: { min: -22, max: 22 },
-            movementInterval: 2,
-            warningDuration: 1.1,
             movementIndicator: true
           },
           {
             type: "rotatingBarrier",
-            progress: 0.45,
+            progress: 0.41,
             pattern: "rotatingSweep",
-            syncGroup: "orbit-slide",
-            movementInterval: 1.4,
-            rotationSpeed: 2.4,
-            warningDuration: 1.2,
+            movementInterval: 1.8,
+            rotationSpeed: 1.9,
+            warningDuration: 1.1,
             movementIndicator: true
           },
           {
             type: "slidingBarrier",
-            progress: 0.465,
+            progress: 0.58,
             pattern: "pathSweep",
-            syncGroup: "orbit-slide",
-            speed: 42,
-            movementInterval: 2.2,
-            warningDuration: 0.9,
+            speed: 32,
+            movementInterval: 3,
+            warningDuration: 1.1,
             movementIndicator: true
           },
           {
             type: "roadBlocker",
-            progress: 0.82,
+            progress: 0.85,
             pattern: "alternatingSlide",
             movementAxis: "lateral",
-            syncGroup: "phase-lock",
-            speed: 38,
+            speed: 32,
             direction: 1,
-            movementBounds: { min: -26, max: 26 },
-            movementInterval: 1.1,
-            warningDuration: 1.1,
-            movementIndicator: true
-          },
-          {
-            type: "trafficBarrier",
-            progress: 0.835,
-            pattern: "alternatingSlide",
-            movementAxis: "lateral",
-            syncGroup: "phase-lock",
-            speed: 38,
-            direction: -1,
-            movementBounds: { min: -26, max: 26 },
-            movementInterval: 1.1,
-            warningDuration: 1.1,
+            movementBounds: { min: -22, max: 22 },
+            movementInterval: 1.7,
+            warningDuration: 1.2,
             movementIndicator: true
           }
         ],
         dynamicTypes: []
       },
-      warningLights: [0.1, 0.115, 0.45, 0.465, 0.82, 0.835],
+      warningLights: [0.1, 0.41, 0.58, 0.85],
       challengeSequences: [
         {
           id: "cross-axis",
-          label: "CROSS-AXIS PAIR",
-          instruction: "FREEZE THE FAST HORIZONTAL + VERTICAL GATES",
+          label: "CROSS-AXIS GATE",
+          instruction: "FREEZE THE OPENING MOVING GATE",
           startProgress: 0.05,
           checkpointId: "cryo-one",
           requiresFreeze: true,
@@ -1368,7 +1309,7 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
         {
           id: "orbit-slide",
           label: "ROTATE + SLIDE",
-          instruction: "READ THE ROTATION · SAVE CHARGE FOR THE FINAL PAIR",
+          instruction: "READ BOTH HAZARDS · SAVE CHARGE FOR THE FINAL GATE",
           startProgress: 0.38,
           checkpointId: "cryo-two",
           requiresFreeze: false,
@@ -1377,8 +1318,8 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
         },
         {
           id: "phase-lock",
-          label: "PHASE-LOCK GATES",
-          instruction: "FREEZE THE FINAL SYNCHRONIZED BLOCKERS",
+          label: "PHASE-LOCK GATE",
+          instruction: "FREEZE THE FINAL MOVING GATE",
           startProgress: 0.78,
           checkpointId: "cryo-three",
           requiresFreeze: true,
@@ -1403,10 +1344,10 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
       infield: "#101b35",
       accent: "#79f5ff",
       sky: "#090f26",
-      turnOutset: 120,
-      trackWidth: 78,
-      grip: 0.92,
-      rivalPace: 0.96,
+      turnOutset: 210,
+      trackWidth: 132,
+      grip: 0.98,
+      rivalPace: 0.93,
       laps: 4,
       timeLimit: 90,
       finalChallenge: true,
@@ -1429,79 +1370,46 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
       },
       obstacles: {
         difficulty: "expert",
-        maxActive: 8,
-        speedMultiplier: 1.45,
+        maxActive: 5,
+        speedMultiplier: 1.15,
         layout: [
           {
             type: "roadBlocker",
             progress: 0.08,
             pattern: "horizontalSweep",
-            speed: 58,
-            movementBounds: { min: -34, max: 34 },
-            movementInterval: 1.45,
-            warningDuration: 0.75,
-            movementIndicator: true
-          },
-          {
-            type: "trafficBarrier",
-            progress: 0.17,
-            pattern: "verticalSweep",
-            speed: 56,
-            movementBounds: { min: -32, max: 32 },
-            movementInterval: 1.4,
-            warningDuration: 0.75,
+            speed: 42,
+            movementBounds: { min: -26, max: 26 },
+            movementInterval: 1.9,
+            warningDuration: 1.1,
             movementIndicator: true
           },
           {
             type: "rotatingBarrier",
             progress: 0.27,
             pattern: "rotatingSweep",
-            rotationSpeed: 3.1,
-            movementInterval: 1.1,
-            warningDuration: 0.8,
+            rotationSpeed: 2,
+            movementInterval: 1.7,
+            warningDuration: 1,
             movementIndicator: true
           },
           {
             type: "slidingObstacle",
             progress: 0.36,
             pattern: "pathSweep",
-            speed: 52,
-            movementInterval: 1.25,
-            warningDuration: 0.7,
+            speed: 38,
+            movementInterval: 1.8,
+            warningDuration: 1,
             movementIndicator: true
           },
           {
             type: "roadBlocker",
-            progress: 0.49,
-            pattern: "horizontalSweep",
-            syncGroup: "synchronized-overpass",
-            speed: 62,
-            movementBounds: { min: -30, max: 30 },
-            movementInterval: 1.35,
-            warningDuration: 0.8,
-            movementIndicator: true
-          },
-          {
-            type: "trafficBarrier",
-            progress: 0.505,
-            pattern: "verticalSweep",
-            syncGroup: "synchronized-overpass",
-            speed: 60,
-            movementBounds: { min: -30, max: 30 },
-            movementInterval: 1.35,
-            warningDuration: 0.8,
-            movementIndicator: true
-          },
-          {
-            type: "roadBlocker",
-            progress: 0.7,
+            progress: 0.56,
             pattern: "alternatingSlide",
             movementAxis: "lateral",
-            syncGroup: "rapid-switches",
-            speed: 56,
-            movementBounds: { min: -30, max: 30 },
-            movementInterval: 0.45,
-            warningDuration: 0.65,
+            speed: 42,
+            movementBounds: { min: -26, max: 26 },
+            movementInterval: 1.1,
+            warningDuration: 0.95,
             movementIndicator: true
           },
           {
@@ -1520,9 +1428,9 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
                 warningDuration: 0.7,
                 movementMode: "oscillate",
                 movementAxis: "lateral",
-                movementBounds: { min: -34, max: 34 },
-                movementInterval: 1.4,
-                speed: 72
+                movementBounds: { min: -28, max: 28 },
+                movementInterval: 1.8,
+                speed: 52
               },
               {
                 label: "LONGITUDINAL CROSS",
@@ -1530,9 +1438,9 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
                 warningDuration: 0.7,
                 movementMode: "oscillate",
                 movementAxis: "longitudinal",
-                movementBounds: { min: -32, max: 32 },
-                movementInterval: 1.3,
-                speed: 70,
+                movementBounds: { min: -26, max: 26 },
+                movementInterval: 1.8,
+                speed: 50,
                 direction: -1
               },
               {
@@ -1541,8 +1449,8 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
                 warningDuration: 0.8,
                 movementMode: "rotate",
                 movementAxis: "none",
-                movementInterval: 0.65,
-                rotationSpeed: 3.8,
+                movementInterval: 0.85,
+                rotationSpeed: 2.8,
                 direction: 1,
                 angleOffset: 0
               }
@@ -1552,12 +1460,12 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
         dynamicTypes: ["rotatingBarrier", "slidingObstacle", "trafficBarrier"],
         dynamicPatterns: ["alternatingSlide", "horizontalSweep", "pathSweep"]
       },
-      warningLights: [0.08, 0.17, 0.27, 0.36, 0.49, 0.505, 0.7, 0.88],
+      warningLights: [0.08, 0.27, 0.36, 0.56, 0.88],
       challengeSequences: [
         {
           id: "cross-axis-entry",
-          label: "CROSS-AXIS ENTRY",
-          instruction: "THREAD THE HORIZONTAL AND VERTICAL GATES",
+          label: "MOVING GATE ENTRY",
+          instruction: "THREAD THE OPENING MOVING GATE",
           startProgress: 0.04,
           checkpointId: "grid-sector-one",
           lap: 1,
@@ -1578,8 +1486,8 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
         },
         {
           id: "sync-switches",
-          label: "SYNC SWITCHES",
-          instruction: "FOLLOW THE SYNCHRONIZED RAPID REVERSALS",
+          label: "RAPID REVERSAL",
+          instruction: "FOLLOW THE RAPIDLY REVERSING GATE",
           startProgress: 0.45,
           checkpointId: "grid-sector-three",
           lap: 3,
@@ -4084,10 +3992,11 @@ __bundleFactories["src/rendering/Renderer.js"] = function (__bundleExports) {
         ctx.setLineDash([]);
       };
 
-      drawLoop(track.width + 16, "#dce5d2");
-      drawLoop(track.width, "#343b3c");
-      drawLoop(track.width - 12, level.surface);
-      drawLoop(2, "rgba(255,255,255,0.12)", [13, 15]);
+      drawLoop(track.width + 18, "#dce5d2");
+      drawLoop(track.width + 6, level.accent);
+      drawLoop(track.width, "#28343b");
+      drawLoop(track.width - 14, level.surface);
+      drawLoop(2.5, "rgba(255,255,255,0.46)", [4, 20]);
 
       for (let i = 0; i < 14; i += 1) {
         const y = 418 + i * 2.5;

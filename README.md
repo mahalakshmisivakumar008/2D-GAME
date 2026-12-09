@@ -1,7 +1,7 @@
 # Neon Apex
 
 A self-contained, single-screen HTML5 Canvas racing game with four playable tracks,
-each with its own course shape, handling, rival pace, and lap count.
+broad roads, mostly straight sections, and gentle corners.
 All game code is consolidated in one JavaScript file, with no build step or
 external runtime dependencies.
 Level 1, Beginner Training Road, is a no-timer practice lap with a guided tutorial,
@@ -10,26 +10,27 @@ Its five sequential objectives use track checkpoints to teach driving, observing
 hazard movement, freezing obstacles, avoiding collisions, and finishing the lap.
 Successful completion awards up to three stars, saves the best score, and unlocks
 Level 2 in browser storage.
-Level 2, Moving Blocker Challenge, is a one-lap race on a narrower copper-toned
-circuit. Three checkpointed sequences combine cross-axis blockers, synchronized
-gates, and alternating passages. Each sequence requires a well-timed Time
-Freeze; collisions reduce health and score. Finish within 120 seconds to earn
+Level 2, Moving Blocker Challenge, is a one-lap race on a wider copper-toned
+circuit with three well-spaced, slower-moving hazards. Three checkpointed
+sequences teach reading cross-axis movement, timing a gate, and following an
+alternating passage. Collisions reduce health and score. Finish within 120 seconds to earn
 up to three stars and unlock Level 3. Time Freeze lasts four seconds with a
 six-second cooldown, and moving hazards show warning flashes and direction arrows.
-Level 3, Advanced Freeze Challenge, is a one-lap race through six hazards on a
-narrow cryogenic circuit. Fast cross-axis blockers, rotating and path-sliding
-barriers, and synchronized alternating gates challenge two health points and a
-100-second limit. Cyan warning lights pulse around each obstacle zone; Time
-Freeze lasts three seconds with an eight-second cooldown. Three checkpointed
-sequences increase the score multiplier; freeze the opening and final pairs,
-and conserve a charge through the rotating/sliding sequence.
-Level 4, Ultimate Time Freeze Challenge, is a four-lap race through eight
-high-speed hazards on a narrow neon circuit. Each lap has its own checkpointed
-sequence: cross-axis gates, rotating and sliding lanes, synchronized rapid
-reversals, then a final boss barrier. The barrier cycles through warned lateral,
-longitudinal, and rotating phases; save a Time Freeze charge for the final
-crossing. The challenge allows two health points, a 90-second timer, and three
-starting charges; each freeze lasts two seconds with a ten-second cooldown.
+Level 3, Advanced Freeze Challenge, is a one-lap race through four hazards on a
+wider cryogenic circuit. A moving gate, rotating and path-sliding barriers, and
+a final moving gate challenge two health points and a 100-second limit. Cyan
+warning lights pulse around each obstacle zone; Time Freeze lasts three seconds
+with an eight-second cooldown. Three checkpointed sequences increase the score
+multiplier; freeze the opening and final gates, and conserve a charge through
+the rotating/sliding sequence.
+Level 4, Ultimate Time Freeze Challenge, is a four-lap race with five placed
+hazards on a wide neon circuit. Each lap has its own checkpointed sequence:
+moving gate entry, rotating and sliding lanes, rapid reversals, then a final boss
+barrier. Dynamic hazards can replenish cleared obstacles without exceeding five
+active hazards. The boss cycles through warned lateral, longitudinal, and
+rotating phases; save a Time Freeze charge for the final crossing. The challenge
+allows two health points, a 90-second timer, and three starting charges; each
+freeze lasts two seconds with a ten-second cooldown.
 The victory screen reports score, stars, remaining health and charges,
 completion time, and achievement status, with a brief victory animation.
 
@@ -73,7 +74,8 @@ road markings and car/HUD layers are drawn separately. The game states are
 `MENU`, `LEVEL_INTRO`, `PLAYING`, `PAUSED`, `GAME_OVER`, and `LEVEL_COMPLETE`.
 
 The player car sprite is loaded from `assets/player-car.svg`. Player movement
-uses delta-time-based arcade acceleration, braking, steering, grip, and
+uses delta-time-based arcade acceleration, responsive braking, smooth steering,
+grip, and
 coasting friction. It stays within road clearance and adds throttle glow,
 steering animation, brake lights, and tire smoke under hard braking or sliding.
 
