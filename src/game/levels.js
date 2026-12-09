@@ -204,42 +204,110 @@ export const LEVELS = [
     ]
   },
   {
-    name: "Frostline GP",
-    location: "NORTH RIDGE",
-    surface: "#293b48",
-    infield: "#4b6873",
+    name: "Advanced Freeze Challenge",
+    location: "CRYO CIRCUIT",
+    surface: "#263b49",
+    infield: "#3b6874",
     accent: "#83e3f3",
-    sky: "#172934",
+    sky: "#10232e",
     turnOutset: 125,
-    grip: 0.84,
-    rivalPace: 0.91,
-    laps: 4,
+    trackWidth: 86,
+    grip: 0.82,
+    rivalPace: 0.93,
+    timeLimit: 100,
+    laps: 1,
+    healthDisplay: "points",
+    damage: {
+      maxHealth: 2,
+      damagePerHit: 1
+    },
+    damageOnWallContact: true,
+    timeFreeze: {
+      duration: 3,
+      cooldown: 8,
+      startingCharges: 2
+    },
     obstacles: {
       difficulty: "hard",
+      maxActive: 6,
+      speedMultiplier: 1.15,
       layout: [
-        { type: "trafficBarrier", progress: 0.12 },
         {
-          type: "slidingObstacle",
-          progress: 0.28,
-          pattern: "alternatingSlide",
-          syncGroup: "frostline-chicane"
+          type: "trafficBarrier",
+          progress: 0.08,
+          pattern: "horizontalSweep",
+          speed: 58,
+          movementBounds: { min: -24, max: 24 },
+          movementInterval: 2,
+          warningDuration: 1.2,
+          movementIndicator: true
         },
-        { type: "roadBlocker", progress: 0.44 },
-        { type: "rotatingBarrier", progress: 0.6 },
         {
-          type: "slidingObstacle",
-          progress: 0.76,
+          type: "roadBlocker",
+          progress: 0.23,
+          pattern: "verticalSweep",
+          speed: 48,
+          movementBounds: { min: -22, max: 22 },
+          movementInterval: 2.5,
+          warningDuration: 1.1,
+          movementIndicator: true
+        },
+        {
+          type: "rotatingBarrier",
+          progress: 0.39,
+          pattern: "rotatingSweep",
+          movementInterval: 1.4,
+          rotationSpeed: 2.4,
+          warningDuration: 1.2,
+          movementIndicator: true
+        },
+        {
+          type: "slidingBarrier",
+          progress: 0.55,
+          pattern: "pathSweep",
+          speed: 42,
+          movementInterval: 2.2,
+          warningDuration: 0.9,
+          movementIndicator: true
+        },
+        {
+          type: "roadBlocker",
+          progress: 0.72,
           pattern: "alternatingSlide",
-          phaseOffset: 0.75,
-          syncGroup: "frostline-chicane"
+          movementAxis: "lateral",
+          syncGroup: "phase-lock",
+          speed: 38,
+          direction: 1,
+          movementBounds: { min: -26, max: 26 },
+          movementInterval: 1.1,
+          warningDuration: 1.1,
+          movementIndicator: true
+        },
+        {
+          type: "trafficBarrier",
+          progress: 0.87,
+          pattern: "alternatingSlide",
+          movementAxis: "lateral",
+          syncGroup: "phase-lock",
+          speed: 38,
+          direction: -1,
+          movementBounds: { min: -26, max: 26 },
+          movementInterval: 1.1,
+          warningDuration: 1.1,
+          movementIndicator: true
         }
       ],
-      dynamicTypes: ["slidingObstacle", "rotatingBarrier", "roadBlocker"],
-      dynamicPatterns: ["verticalSweep", "pathSweep"]
+      dynamicTypes: []
     },
+    warningLights: [0.08, 0.23, 0.39, 0.55, 0.72, 0.87],
+    checkpoints: [
+      { id: "cryo-one", progress: 0.31, label: "CRYO 1" },
+      { id: "cryo-two", progress: 0.65, label: "CRYO 2" },
+      { id: "cryo-three", progress: 0.94, label: "CRYO 3" }
+    ],
     freezePowerUps: [
-      { progress: 0.1, laneOffset: -16 },
-      { progress: 0.9, laneOffset: 16 }
+      { progress: 0.04, laneOffset: -12 },
+      { progress: 0.58, laneOffset: 12 }
     ]
   },
   {

@@ -32,6 +32,7 @@ export class Renderer {
 
     this.ctx.drawImage(layer, 0, 0);
     this.drawAnimatedMarkings(track, time);
+    this.drawWarningLights(track, time);
   }
 
   getTrackPath(track) {
@@ -148,6 +149,41 @@ export class Renderer {
     ctx.stroke(this.getTrackPath(track));
     ctx.setLineDash([]);
     ctx.lineDashOffset = 0;
+  }
+
+  drawWarningLights(track, time) {
+    const warningLights = track.level.warningLights;
+    if (!Array.isArray(warningLights)) return;
+
+    const { ctx } = this;
+    warningLights.forEach((progress, index) => {
+      const pointIndex = Math.floor(progress * track.length);
+      const point = track.points[pointIndex];
+      const previous = track.points[(pointIndex + track.length - 1) % track.length];
+      const next = track.points[(pointIndex + 1) % track.length];
+      const angle = Math.atan2(next.y - previous.y, next.x - previous.x);
+      const normal = { x: -Math.sin(angle), y: Math.cos(angle) };
+      const pulse = (Math.sin(time * 6 + index * 1.7) + 1) / 2;
+      const lightOffset = track.width / 2 + 12;
+
+      ctx.save();
+      ctx.fillStyle = track.level.accent;
+      ctx.shadowColor = track.level.accent;
+      ctx.shadowBlur = 4 + pulse * 8;
+      ctx.globalAlpha = 0.3 + pulse * 0.7;
+      [-1, 1].forEach((side) => {
+        ctx.beginPath();
+        ctx.arc(
+          point.x + normal.x * lightOffset * side,
+          point.y + normal.y * lightOffset * side,
+          2.5 + pulse,
+          0,
+          Math.PI * 2
+        );
+        ctx.fill();
+      });
+      ctx.restore();
+    });
   }
 
   drawTrackDecor(track, ctx = this.ctx) {

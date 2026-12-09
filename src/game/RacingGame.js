@@ -587,9 +587,10 @@ export class RacingGame {
       return;
     }
     if (!this.trainingState) {
+      const healthScore = this.damageManager.health / this.damageManager.maxHealth * 1000;
       const score = Math.max(
         0,
-        Math.round(this.damageManager.health * 10
+        Math.round(healthScore
           - this.damageManager.collisionCount * TRAINING_COLLISION_PENALTY)
       );
       const stars = score >= 800 ? 3 : score >= 500 ? 2 : 1;

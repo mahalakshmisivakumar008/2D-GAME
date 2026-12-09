@@ -15,6 +15,11 @@ gates, and alternating passages. Each sequence requires a well-timed Time
 Freeze; collisions reduce health and score. Finish within 120 seconds to earn
 up to three stars and unlock Level 3. Time Freeze lasts four seconds with a
 six-second cooldown, and moving hazards show warning flashes and direction arrows.
+Level 3, Advanced Freeze Challenge, is a one-lap race through six hazards on a
+narrow cryogenic circuit. Fast cross-axis blockers, rotating and path-sliding
+barriers, and synchronized alternating gates challenge two health points and a
+100-second limit. Cyan warning lights pulse around each obstacle zone; Time
+Freeze lasts three seconds with an eight-second cooldown.
 
 ## Run locally
 
@@ -29,7 +34,7 @@ Then open `http://localhost:8000` in a modern browser.
 ## Controls
 
 - **Arrow keys / WASD:** accelerate, brake, and steer
-- **Space:** freeze obstacle movement (5 seconds / 3-second cooldown on Level 1; 4 seconds / 6-second cooldown on Level 2; 2.5 seconds / 10-second cooldown on Levels 3–4)
+- **Space:** freeze obstacle movement (5 seconds / 3-second cooldown on Level 1; 4 seconds / 6-second cooldown on Level 2; 3 seconds / 8-second cooldown on Level 3; 2.5 seconds / 10-second cooldown on Level 4)
 - **Shift:** handbrake
 - **H:** toggle collision hitbox debug display
 - **Backspace:** reset your car to the start line

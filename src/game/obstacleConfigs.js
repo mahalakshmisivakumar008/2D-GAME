@@ -25,6 +25,16 @@ export const OBSTACLE_TYPES = {
     movementAxis: "lateral",
     warningDuration: 0.9
   },
+  slidingBarrier: {
+    sprite: "obstacleTrafficBarrier",
+    width: 58,
+    height: 16,
+    collisionHitbox: { width: 52, height: 12 },
+    angleOffset: Math.PI / 2,
+    speed: 38,
+    movementAxis: "lateral",
+    warningDuration: 0.9
+  },
   rotatingBarrier: {
     sprite: "obstacleRotating",
     width: 58,
