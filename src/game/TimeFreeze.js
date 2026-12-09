@@ -2,7 +2,9 @@ export const TIME_FREEZE_CONFIG = Object.freeze({
   duration: 2.5,
   cooldown: 10,
   maxCharges: 3,
-  startingCharges: 1
+  startingCharges: 1,
+  unlimitedCharges: false,
+  cooldownAfterDuration: false
 });
 
 export class TimeFreeze {
@@ -10,13 +12,17 @@ export class TimeFreeze {
     duration = TIME_FREEZE_CONFIG.duration,
     cooldown = TIME_FREEZE_CONFIG.cooldown,
     maxCharges = TIME_FREEZE_CONFIG.maxCharges,
-    startingCharges = TIME_FREEZE_CONFIG.startingCharges
+    startingCharges = TIME_FREEZE_CONFIG.startingCharges,
+    unlimitedCharges = TIME_FREEZE_CONFIG.unlimitedCharges,
+    cooldownAfterDuration = TIME_FREEZE_CONFIG.cooldownAfterDuration
   } = {}) {
     if (!Number.isFinite(duration) || duration <= 0
       || !Number.isFinite(cooldown) || cooldown < 0
       || !Number.isInteger(maxCharges) || maxCharges < 1
       || !Number.isInteger(startingCharges) || startingCharges < 0
-      || startingCharges > maxCharges) {
+      || startingCharges > maxCharges
+      || typeof unlimitedCharges !== "boolean"
+      || typeof cooldownAfterDuration !== "boolean") {
       throw new RangeError("Time Freeze requires a positive duration, nonnegative cooldown, and at least one charge.");
     }
 
@@ -24,6 +30,8 @@ export class TimeFreeze {
     this.cooldown = cooldown;
     this.maxCharges = maxCharges;
     this.charges = startingCharges;
+    this.unlimitedCharges = unlimitedCharges;
+    this.cooldownAfterDuration = cooldownAfterDuration;
     this.remaining = 0;
     this.cooldownRemaining = 0;
     this.elapsed = 0;
@@ -36,7 +44,7 @@ export class TimeFreeze {
   get state() {
     if (this.active) return "active";
     if (this.cooldownRemaining > 0) return "recharging";
-    if (this.charges === 0) return "depleted";
+    if (!this.unlimitedCharges && this.charges === 0) return "depleted";
     return "ready";
   }
 
@@ -67,11 +75,14 @@ export class TimeFreeze {
     this.cooldownRemaining = cooldownRemaining <= 1e-9 ? 0 : cooldownRemaining;
 
     const expired = wasActive && !this.active;
+    if (expired && this.cooldownAfterDuration) {
+      this.cooldownRemaining = this.cooldown;
+    }
     let activated = false;
     if (input.wasPressed("Space") && this.ready) {
-      this.charges -= 1;
+      if (!this.unlimitedCharges) this.charges -= 1;
       this.remaining = this.duration;
-      this.cooldownRemaining = this.cooldown;
+      this.cooldownRemaining = this.cooldownAfterDuration ? 0 : this.cooldown;
       activated = true;
     }
     return { activated, expired };

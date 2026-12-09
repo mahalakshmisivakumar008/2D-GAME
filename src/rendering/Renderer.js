@@ -89,16 +89,52 @@ export class Renderer {
       ctx.fillRect(730 - i * 2.4, y, 3, 12);
     }
 
+    this.drawFinishZone(track, ctx);
+    this.drawTrackDecor(track, ctx);
+  }
+
+  drawFinishZone(track, ctx) {
+    const zone = track.level.finishZone || { progress: 0 };
+    const index = Math.floor((((zone.progress % 1) + 1) % 1) * track.length);
+    const point = track.points[index];
+    const previous = track.points[(index + track.length - 1) % track.length];
+    const next = track.points[(index + 1) % track.length];
+    const angle = Math.atan2(next.y - previous.y, next.x - previous.x);
+    const tangent = { x: Math.cos(angle), y: Math.sin(angle) };
+    const normal = { x: -tangent.y, y: tangent.x };
+    const tileSize = 11;
+    const tileCount = Math.ceil(track.width / tileSize);
+
     ctx.save();
-    ctx.translate(270, 435);
-    ctx.rotate(Math.PI / 2);
-    for (let i = 0; i < 8; i += 1) {
-      ctx.fillStyle = i % 2 ? "#19201f" : "#f1f0e5";
-      ctx.fillRect(-5, -42 + i * 11, 10, 11);
+    ctx.translate(point.x, point.y);
+    ctx.rotate(angle + Math.PI / 2);
+    for (let row = 0; row < 2; row += 1) {
+      for (let column = 0; column < tileCount; column += 1) {
+        ctx.fillStyle = (row + column) % 2 === 0 ? "#f1f0e5" : "#19201f";
+        ctx.fillRect(
+          -6 + row * 6,
+          -track.width / 2 + column * tileSize,
+          6,
+          Math.min(tileSize, track.width - column * tileSize)
+        );
+      }
+    }
+
+    if (zone.label) {
+      ctx.restore();
+      ctx.save();
+      ctx.translate(
+        point.x + tangent.x * 42 - normal.x * track.width * 0.22,
+        point.y + tangent.y * 42 - normal.y * track.width * 0.22
+      );
+      ctx.rotate(angle);
+      ctx.font = "700 9px 'DM Mono', monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#f1f0e5";
+      ctx.fillText(zone.label, 0, 0);
     }
     ctx.restore();
-
-    this.drawTrackDecor(track, ctx);
   }
 
   drawAnimatedMarkings(track, time) {
@@ -327,7 +363,9 @@ export class Renderer {
     ctx.restore();
     const healthLabel = damage.invulnerable
       ? `SAFE ${damage.invulnerabilityRemaining.toFixed(1)}S`
-      : `${Math.ceil(damage.health)}%`;
+      : game.level.healthDisplay === "points"
+        ? `${Math.ceil(damage.health)}/${damage.maxHealth}`
+        : `${Math.ceil(damage.health)}%`;
     this.drawText(healthLabel, 220, 81, {
       size: 8,
       align: "right",
@@ -337,12 +375,21 @@ export class Renderer {
     });
 
     this.drawPanel(391, 20, 218, 72, 0.86);
-    this.drawText(`LAP ${Math.min(game.lap, level.laps)} / ${level.laps}`, 500, 42, {
-      size: 19,
-      color: "#f0f3e8"
-    });
     this.drawText(
-      `POSITION  ${game.positionText()}  ·  HITS ${game.damageManager.collisionCount}`,
+      level.practice
+        ? `PRACTICE  ·  LAP ${Math.min(game.lap, level.laps)} / ${level.laps}`
+        : `LAP ${Math.min(game.lap, level.laps)} / ${level.laps}`,
+      500,
+      42,
+      {
+        size: 19,
+        color: "#f0f3e8"
+      }
+    );
+    this.drawText(
+      level.practice
+        ? `NO TIME LIMIT  ·  HITS ${game.damageManager.collisionCount}`
+        : `POSITION  ${game.positionText()}  ·  HITS ${game.damageManager.collisionCount}`,
       500,
       68,
       {
@@ -439,6 +486,29 @@ export class Renderer {
       color: "#d6dfd5",
       font: "'DM Mono', Consolas, monospace",
       weight: 400
+    });
+  }
+
+  drawTutorial(step) {
+    const instructions = [
+      "HOLD W / UP ARROW TO ACCELERATE",
+      "STEER WITH A / D OR LEFT / RIGHT",
+      "PRESS SPACE TO FREEZE OBSTACLES",
+      "FOLLOW THE ROAD TO THE CHECKERED FINISH"
+    ];
+    const index = Math.min(instructions.length - 1, Math.max(0, step));
+    this.drawPanel(275, 117, 450, 64, 0.9);
+    this.drawText(`TRAINING TIP  0${index + 1} / 04`, 500, 135, {
+      size: 8,
+      color: "#9deeff",
+      font: "'DM Mono', Consolas, monospace",
+      weight: 500
+    });
+    this.drawText(instructions[index], 500, 157, {
+      size: 11,
+      color: "#f0f3e8",
+      font: "'DM Mono', Consolas, monospace",
+      weight: 500
     });
   }
 }

@@ -26,7 +26,7 @@ function cubicPoint(segment, t) {
 export class Track {
   constructor(level) {
     this.level = level;
-    this.width = 108;
+    this.width = level.trackWidth ?? 108;
     this.segments = createSegments(level.turnOutset);
     this.points = [];
     const samplesPerSegment = 50;

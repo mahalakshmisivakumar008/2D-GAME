@@ -1,5 +1,6 @@
 export const GAME_STATES = Object.freeze({
   MENU: "MENU",
+  LEVEL_INTRO: "LEVEL_INTRO",
   PLAYING: "PLAYING",
   PAUSED: "PAUSED",
   GAME_OVER: "GAME_OVER",

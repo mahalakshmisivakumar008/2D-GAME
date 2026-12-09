@@ -40,6 +40,8 @@ export class RacingGame {
     this.countdown = 0;
     this.debugHitboxes = false;
     this.debugToggleLatched = false;
+    this.tutorialStep = 0;
+    this.tutorialActions = { accelerated: false, steered: false, froze: false };
     this.changeState(GAME_STATES.MENU);
   }
 
@@ -59,14 +61,18 @@ export class RacingGame {
     this.track = new Track(this.level);
     this.menuTrack = this.track;
     this.obstacleManager = new ObstacleManager(this.track, this.level.obstacles, this.assets);
-    this.timeFreeze = new TimeFreeze(TIME_FREEZE_CONFIG);
+    this.timeFreeze = new TimeFreeze({
+      ...TIME_FREEZE_CONFIG,
+      ...this.level.timeFreeze
+    });
     this.freezeEffects = new FreezeEffects();
     this.freezePowerUps = new FreezePowerUpManager(this.track, this.level.freezePowerUps);
-    this.damageManager = new DamageManager();
+    this.damageManager = new DamageManager(this.level.damage);
+    const startPosition = this.level.startPosition || { x: 290, y: 435, angle: 0 };
     this.player = new Car({
-      x: 290,
-      y: 435,
-      angle: 0,
+      x: startPosition.x,
+      y: startPosition.y,
+      angle: startPosition.angle,
       color: PLAYER_COLOR,
       name: "YOU",
       isPlayer: true,
@@ -75,7 +81,7 @@ export class RacingGame {
     this.safePlayerPose = { x: this.player.x, y: this.player.y, angle: this.player.angle };
     this.gameOverReason = null;
     this.screenShakeRemaining = 0;
-    this.rivals = RIVAL_COLORS.map((color, index) => {
+    this.rivals = this.level.practice ? [] : RIVAL_COLORS.map((color, index) => {
       const trackIndex = (this.track.length - 9 - index * 10) % this.track.length;
       const point = this.track.points[trackIndex];
       const next = this.track.points[(trackIndex + 1) % this.track.length];
@@ -90,9 +96,11 @@ export class RacingGame {
     this.elapsed = 0;
     this.raceElapsed = 0;
     this.lap = 1;
-    this.countdown = 3;
+    this.countdown = this.level.practice ? 0 : 3;
     this.previousProgress = this.track.nearestPoint(this.player.x, this.player.y).index;
-    this.changeState(GAME_STATES.PLAYING);
+    this.tutorialStep = 0;
+    this.tutorialActions = { accelerated: false, steered: false, froze: false };
+    this.changeState(this.level.tutorial ? GAME_STATES.LEVEL_INTRO : GAME_STATES.PLAYING);
   }
 
   update(dt, input) {
@@ -126,6 +134,12 @@ export class RacingGame {
       return;
     }
 
+    if (state === GAME_STATES.LEVEL_INTRO) {
+      if (input.wasPressed("Enter", "Space")) this.changeState(GAME_STATES.PLAYING);
+      if (input.wasPressed("Escape")) this.changeState(GAME_STATES.MENU);
+      return;
+    }
+
     if (state === GAME_STATES.PLAYING) {
       if (input.wasPressed("Escape", "KeyP")) {
         this.changeState(GAME_STATES.PAUSED);
@@ -146,6 +160,7 @@ export class RacingGame {
 
       this.damageManager.update(dt);
       const freezeEvents = this.timeFreeze.update(dt, input);
+      this.updateTutorial(input, freezeEvents);
       if (freezeEvents.expired) {
         this.freezeEffects.triggerExpiration(this.player.x, this.player.y);
         this.soundEffects.play("freezeExpired");
@@ -209,7 +224,7 @@ export class RacingGame {
         rival.update(dt, input, this.track, speed * this.level.rivalPace);
       });
 
-      if (this.raceElapsed > 120) {
+      if (!this.level.practice && this.raceElapsed > (this.level.timeLimit ?? 120)) {
         this.gameOverReason = "time";
         this.changeState(GAME_STATES.GAME_OVER);
       }
@@ -248,6 +263,26 @@ export class RacingGame {
     }).length;
     const position = Math.min(4, ahead + 1);
     return `${position}${["ST", "ND", "RD", "TH"][position - 1]}`;
+  }
+
+  updateTutorial(input, freezeEvents) {
+    if (!this.level.tutorial) return;
+    this.tutorialActions.accelerated ||= input.isDown("ArrowUp", "KeyW");
+    this.tutorialActions.steered ||= input.isDown(
+      "ArrowLeft",
+      "ArrowRight",
+      "KeyA",
+      "KeyD"
+    );
+    this.tutorialActions.froze ||= freezeEvents.activated;
+
+    if (this.tutorialStep === 0 && this.tutorialActions.accelerated) {
+      this.tutorialStep = 1;
+    } else if (this.tutorialStep === 1 && this.tutorialActions.steered) {
+      this.tutorialStep = 2;
+    } else if (this.tutorialStep === 2 && this.tutorialActions.froze) {
+      this.tutorialStep = 3;
+    }
   }
 
   resetPlayer() {
@@ -339,6 +374,10 @@ export class RacingGame {
     ctx.restore();
     renderer.drawHud(this);
 
+    if (state === GAME_STATES.LEVEL_INTRO) this.renderLevelIntro(renderer);
+    if (state === GAME_STATES.PLAYING && this.level.tutorial) {
+      renderer.drawTutorial(this.tutorialStep);
+    }
     if (state === GAME_STATES.PLAYING && this.countdown > 0) {
       const number = Math.ceil(this.countdown);
       renderer.drawText(String(number), 500, 285, {
@@ -351,7 +390,9 @@ export class RacingGame {
     if (state === GAME_STATES.PAUSED) this.renderOverlay(renderer, "PAUSED", "ESC / ENTER  RESUME     ·     R  RESTART     ·     Q  MENU");
     if (state === GAME_STATES.LEVEL_COMPLETE) {
       const place = this.positionText();
-      this.renderOverlay(renderer, "RACE COMPLETE", `${place} PLACE  ·  ENTER / SPACE  ${this.levelIndex < LEVELS.length - 1 ? "NEXT TRACK" : "MAIN MENU"}  ·  R  REPLAY`);
+      const title = this.level.practice ? "TRAINING COMPLETE" : "RACE COMPLETE";
+      const result = this.level.practice ? "" : `${place} PLACE  ·  `;
+      this.renderOverlay(renderer, title, `${result}ENTER / SPACE  ${this.levelIndex < LEVELS.length - 1 ? "NEXT TRACK" : "MAIN MENU"}  ·  R  REPLAY`);
     }
     if (state === GAME_STATES.GAME_OVER) {
       const title = this.gameOverReason === "damage" ? "KART WRECKED" : "TIME EXPIRED";
@@ -450,7 +491,7 @@ export class RacingGame {
       font: "'DM Mono', Consolas, monospace",
       weight: 400
     });
-    if (this.states.currentName === GAME_STATES.LEVEL_COMPLETE) {
+    if (this.states.currentName === GAME_STATES.LEVEL_COMPLETE && !this.level.practice) {
       renderer.drawText(`FINISH TIME  ${this.formatTime(this.raceElapsed)}`, 500, 352, {
         size: 11,
         color: "#aab7ac",
@@ -458,6 +499,55 @@ export class RacingGame {
         weight: 400
       });
     }
+  }
+
+  renderLevelIntro(renderer) {
+    const { ctx } = renderer;
+    ctx.save();
+    ctx.fillStyle = "rgba(10, 15, 16, 0.66)";
+    ctx.fillRect(0, 0, 1000, 600);
+    ctx.restore();
+    renderer.drawPanel(205, 166, 590, 268, 0.97);
+    renderer.drawText("BEGINNER TRAINING ROAD", 500, 209, {
+      size: 37,
+      color: this.level.accent
+    });
+    renderer.drawText("PRACTICE AT YOUR OWN PACE  ·  NO TIMER", 500, 252, {
+      size: 12,
+      color: "#dce5d2",
+      font: "'DM Mono', Consolas, monospace",
+      weight: 400
+    });
+    renderer.drawText("ONE LAP  ·  TWO SLOW HAZARDS  ·  WIDE ROAD", 500, 291, {
+      size: 11,
+      color: "#b8c2b9",
+      font: "'DM Mono', Consolas, monospace",
+      weight: 400
+    });
+    renderer.drawText("3 HEALTH POINTS  ·  FREEZE 5S / 3S COOLDOWN  ·  UNLIMITED USES", 500, 316, {
+      size: 11,
+      color: "#b8c2b9",
+      font: "'DM Mono', Consolas, monospace",
+      weight: 400
+    });
+    renderer.drawText("W / UP  ACCELERATE     ·     A / D  STEER", 500, 348, {
+      size: 11,
+      color: "#dce5d2",
+      font: "'DM Mono', Consolas, monospace",
+      weight: 400
+    });
+    renderer.drawText("SPACE  FREEZE OBSTACLES     ·     SHIFT  HANDBRAKE", 500, 374, {
+      size: 10,
+      color: "#dce5d2",
+      font: "'DM Mono', Consolas, monospace",
+      weight: 400
+    });
+    renderer.drawText("ENTER / SPACE  —  START TRAINING", 500, 410, {
+      size: 14,
+      color: this.level.accent,
+      font: "'DM Mono', Consolas, monospace",
+      weight: 500
+    });
   }
 
   formatTime(seconds) {

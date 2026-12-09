@@ -1,41 +1,60 @@
 export const LEVELS = [
   {
-    name: "Verdant Circuit",
-    location: "PINE VALLEY",
-    surface: "#263d32",
-    infield: "#35563c",
+    name: "Beginner Training Road",
+    location: "TRAINING GROUNDS",
+    surface: "#31543d",
+    infield: "#416b48",
     accent: "#d3fb64",
     sky: "#182b27",
     turnOutset: 160,
+    trackWidth: 160,
     grip: 1,
-    rivalPace: 0.81,
-    laps: 3,
+    practice: true,
+    timeLimit: null,
+    laps: 1,
+    startPosition: { x: 300, y: 435, angle: 0 },
+    finishZone: { progress: 0, label: "START / FINISH" },
+    healthDisplay: "points",
+    damage: {
+      maxHealth: 3,
+      damagePerHit: 1
+    },
+    timeFreeze: {
+      duration: 5,
+      cooldown: 3,
+      startingCharges: 3,
+      unlimitedCharges: true,
+      cooldownAfterDuration: true
+    },
+    tutorial: true,
     obstacles: {
       difficulty: "easy",
+      maxActive: 2,
+      speedMultiplier: 0.75,
       layout: [
-        { type: "trafficBarrier", progress: 0.16 },
         {
           type: "slidingObstacle",
-          progress: 0.37,
-          pattern: "horizontalSweep",
-          syncGroup: "verdant-sweep"
+          progress: 0.18,
+          pattern: "alternatingSlide",
+          speed: 8,
+          movementBounds: { min: -22, max: 22 },
+          movementInterval: 5.5,
+          warningDuration: 0.45
         },
         {
           type: "slidingObstacle",
-          progress: 0.73,
-          pattern: "verticalSweep",
-          phaseOffset: 1.6,
-          syncGroup: "verdant-sweep"
-        },
-        { type: "roadBlocker", progress: 0.61 }
+          progress: 0.68,
+          pattern: "alternatingSlide",
+          speed: 8,
+          movementBounds: { min: -22, max: 22 },
+          movementInterval: 5.5,
+          phaseOffset: 2.75,
+          warningDuration: 0.45
+        }
       ],
-      dynamicTypes: ["slidingObstacle", "trafficBarrier"],
-      dynamicPatterns: ["pathSweep", "rotatingSweep"]
+      dynamicTypes: []
     },
-    freezePowerUps: [
-      { progress: 0.49, laneOffset: -16 },
-      { progress: 0.9, laneOffset: 16 }
-    ]
+    freezePowerUps: []
   },
   {
     name: "Sunset Run",

@@ -3,6 +3,8 @@
 A self-contained, single-screen HTML5 Canvas racing game with four playable tracks,
 each with its own course shape, handling, rival pace, and lap count.
 It uses native JavaScript modules and has no build step or external runtime dependencies.
+Level 1, Beginner Training Road, is a no-timer practice lap with a guided tutorial,
+two slow-moving obstacles, three health points, and an unlimited Time Freeze ability.
 
 ## Run locally
 
@@ -17,7 +19,7 @@ Then open `http://localhost:8000` in a modern browser.
 ## Controls
 
 - **Arrow keys / WASD:** accelerate, brake, and steer
-- **Space:** freeze obstacle movement for 2.5 seconds (one starting charge, 10-second cooldown)
+- **Space:** freeze obstacle movement (5 seconds, then a 3-second cooldown on Beginner Training Road; 2.5 seconds / 10-second cooldown elsewhere)
 - **Shift:** handbrake
 - **H:** toggle collision hitbox debug display
 - **Backspace:** reset your car to the start line
@@ -58,9 +60,12 @@ Time Freeze affects obstacle motion and spawning without pausing the race.
 Collect glowing ice cores on each track to refill charges, up to three.
 Activation, countdown, and expiration use blue obstacle glows, ice particles,
 screen ripples, and synthesized sound cues. Charge and cooldown values are
-configurable in `src/game/TimeFreeze.js`.
+configurable in `src/game/TimeFreeze.js`; Beginner Training Road instead has an
+unlimited-use freeze with its own cooldown.
 Obstacle impacts reduce kart health, increment the hit counter, trigger
 temporary invulnerability, and use collision sparks, screen shake, and safe
 repositioning. Four unprotected damage events end the race; simultaneous
-obstacle contacts count individually but apply damage once. Health and hit
-totals appear in the HUD.
+obstacle contacts count individually but apply damage once. Beginner Training
+Road uses three health points and has no time limit or rival karts. Its intro
+and sequential driving, steering, Time Freeze, and finish-line tips are part of
+the level. Health and hit totals appear in the HUD.
