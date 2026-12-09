@@ -363,6 +363,11 @@ export const LEVELS = [
     rivalPace: 0.96,
     laps: 4,
     timeLimit: 90,
+    finalChallenge: true,
+    starThresholds: {
+      three: 3400,
+      two: 2800
+    },
     healthDisplay: "points",
     damage: {
       maxHealth: 2,
@@ -455,26 +460,108 @@ export const LEVELS = [
         },
         {
           type: "trafficBarrier",
-          progress: 0.84,
-          pattern: "alternatingSlide",
-          movementAxis: "lateral",
-          syncGroup: "rapid-switches",
-          direction: -1,
-          phaseOffset: 0.225,
-          speed: 56,
-          movementBounds: { min: -30, max: 30 },
-          movementInterval: 0.45,
-          warningDuration: 0.65,
-          movementIndicator: true
+          progress: 0.88,
+          width: 72,
+          height: 20,
+          collisionHitbox: { width: 66, height: 16 },
+          warningDuration: 0,
+          movementIndicator: true,
+          bossBarrier: true,
+          movementPhases: [
+            {
+              label: "LATERAL SWEEP",
+              duration: 3,
+              warningDuration: 0.7,
+              movementMode: "oscillate",
+              movementAxis: "lateral",
+              movementBounds: { min: -34, max: 34 },
+              movementInterval: 1.4,
+              speed: 72
+            },
+            {
+              label: "LONGITUDINAL CROSS",
+              duration: 3,
+              warningDuration: 0.7,
+              movementMode: "oscillate",
+              movementAxis: "longitudinal",
+              movementBounds: { min: -32, max: 32 },
+              movementInterval: 1.3,
+              speed: 70,
+              direction: -1
+            },
+            {
+              label: "ROTATION BURST",
+              duration: 3,
+              warningDuration: 0.8,
+              movementMode: "rotate",
+              movementAxis: "none",
+              movementInterval: 0.65,
+              rotationSpeed: 3.8,
+              direction: 1,
+              angleOffset: 0
+            }
+          ]
         }
       ],
       dynamicTypes: ["rotatingBarrier", "slidingObstacle", "trafficBarrier"],
       dynamicPatterns: ["alternatingSlide", "horizontalSweep", "pathSweep"]
     },
-    warningLights: [0.08, 0.17, 0.27, 0.36, 0.49, 0.505, 0.7, 0.84],
+    warningLights: [0.08, 0.17, 0.27, 0.36, 0.49, 0.505, 0.7, 0.88],
+    challengeSequences: [
+      {
+        id: "cross-axis-entry",
+        label: "CROSS-AXIS ENTRY",
+        instruction: "THREAD THE HORIZONTAL AND VERTICAL GATES",
+        startProgress: 0.04,
+        checkpointId: "grid-sector-one",
+        lap: 1,
+        requiresFreeze: false,
+        points: 400,
+        multiplier: 1
+      },
+      {
+        id: "rotating-lanes",
+        label: "ROTATING LANES",
+        instruction: "READ THE ROTATING AND SLIDING OPENINGS",
+        startProgress: 0.22,
+        checkpointId: "grid-sector-two",
+        lap: 2,
+        requiresFreeze: false,
+        points: 500,
+        multiplier: 1.25
+      },
+      {
+        id: "sync-switches",
+        label: "SYNC SWITCHES",
+        instruction: "FOLLOW THE SYNCHRONIZED RAPID REVERSALS",
+        startProgress: 0.45,
+        checkpointId: "grid-sector-three",
+        lap: 3,
+        requiresFreeze: false,
+        points: 600,
+        multiplier: 1.5
+      },
+      {
+        id: "final-barrier",
+        label: "FINAL BARRIER",
+        instruction: "SAVE A FREEZE CHARGE FOR THE BOSS CROSSING",
+        startProgress: 0.82,
+        checkpointId: "grid-boss-clear",
+        lap: 4,
+        requiresFreeze: true,
+        points: 800,
+        multiplier: 2
+      }
+    ],
+    checkpoints: [
+      { id: "grid-sector-one", progress: 0.2, lap: 1, label: "SECTOR 1" },
+      { id: "grid-sector-two", progress: 0.43, lap: 2, label: "SECTOR 2" },
+      { id: "grid-sector-three", progress: 0.68, lap: 3, label: "SECTOR 3" },
+      { id: "grid-boss-clear", progress: 0.96, lap: 4, label: "BOSS CLEAR" }
+    ],
     freezePowerUps: [
       { progress: 0.03, laneOffset: 16 },
-      { progress: 0.93, laneOffset: -16 }
+      { progress: 0.62, laneOffset: -16 }
     ]
   }
 ];

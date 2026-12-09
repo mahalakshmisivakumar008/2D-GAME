@@ -81,6 +81,18 @@ export class ObstacleManager {
     );
     const movementBounds = settings.movementBounds ?? type.movementBounds ?? null;
     const movementPath = settings.movementPath ?? type.movementPath ?? null;
+    const movementPhases = settings.movementPhases?.map((phase) => ({
+      ...phase,
+      speed: phase.speed === undefined ? undefined : phase.speed * this.speedMultiplier,
+      rotationSpeed: phase.rotationSpeed === undefined
+        ? undefined
+        : phase.rotationSpeed * this.speedMultiplier,
+      movementAxis: resolveMovementAxis(
+        phase.movementAxis,
+        { x: Math.cos(angle), y: Math.sin(angle) },
+        normal
+      )
+    })) ?? null;
     const laneOffset = settings.laneOffset ?? 0;
     const usesPath = Boolean(movementPath);
     const usesAxisMotion = Boolean(movementBounds)
@@ -117,7 +129,9 @@ export class ObstacleManager {
       movementIndicator: settings.movementIndicator ?? false,
       offset,
       rotationDirection: settings.rotationDirection ?? settings.direction ?? 1,
-      collisionHitbox: settings.collisionHitbox ?? type.collisionHitbox
+      collisionHitbox: settings.collisionHitbox ?? type.collisionHitbox,
+      movementPhases,
+      bossBarrier: settings.bossBarrier ?? false
     });
     this.nextId += 1;
     this.obstacles.push(obstacle);
@@ -207,7 +221,7 @@ export class ObstacleManager {
       if (!aabbIntersects(playerBounds, getAabb(obstacle))) continue;
       currentObstacleContacts.add(obstacle.id);
       contacts.push(obstacle);
-      obstacle.deactivate();
+      if (!obstacle.bossBarrier) obstacle.deactivate();
     }
 
     const previousState = car.collisionState || { wall: false, obstacleIds: [] };

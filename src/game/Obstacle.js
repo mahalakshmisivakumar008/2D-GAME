@@ -24,7 +24,9 @@ export class Obstacle {
     movementIndicator = false,
     rotationDirection = direction,
     offset = 0,
-    collisionHitbox = null
+    collisionHitbox = null,
+    movementPhases = null,
+    bossBarrier = false
   }) {
     if (!position || !Number.isFinite(position.x) || !Number.isFinite(position.y)) {
       throw new TypeError("Obstacle position must contain finite x and y coordinates.");
@@ -37,6 +39,9 @@ export class Obstacle {
         || !Number.isFinite(movementBounds.max)
         || movementBounds.min >= movementBounds.max)) {
       throw new RangeError("Obstacle movement bounds must have finite min and max values.");
+    }
+    if (movementPhases !== null && (!Array.isArray(movementPhases) || movementPhases.length === 0)) {
+      throw new TypeError("Obstacle movement phases must be a non-empty array.");
     }
 
     this.id = id;
@@ -51,6 +56,7 @@ export class Obstacle {
     this.initialDirection = this.direction;
     this.sprite = sprite;
     this.angle = angle;
+    this.baseAngle = angle;
     this.rotationSpeed = rotationSpeed;
     this.rotationDirection = rotationDirection < 0 ? -1 : 1;
     this.movementAxis = { x: movementAxis.x, y: movementAxis.y };
@@ -71,6 +77,26 @@ export class Obstacle {
     this.elapsed = 0;
     this.offset = offset;
     this.active = true;
+    this.bossBarrier = bossBarrier;
+    this.movementPhases = movementPhases
+      ? movementPhases.map((phase) => {
+        if (!phase || !Number.isFinite(phase.duration) || phase.duration <= 0
+          || !Number.isFinite(phase.warningDuration ?? 0)
+          || (phase.warningDuration ?? 0) < 0
+          || (phase.warningDuration ?? 0) >= phase.duration
+          || !phase.movementAxis
+          || !Number.isFinite(phase.movementAxis.x)
+          || !Number.isFinite(phase.movementAxis.y)) {
+          throw new TypeError("Each obstacle movement phase needs a duration, warning, and movement axis.");
+        }
+        return { ...phase };
+      })
+      : null;
+    this.phaseCycleDuration = this.movementPhases
+      ? this.movementPhases.reduce((total, phase) => total + phase.duration, 0)
+      : 0;
+    this.phaseIndex = -1;
+    this.phaseLabel = "";
     this.pathTimeScale = this.getPathTimeScale();
     if (this.movementPath && this.movementInterval > 0) this.updatePath(0);
     if (this.movementMode === "oscillate" && this.movementBounds && this.speed > 0) {
@@ -88,6 +114,10 @@ export class Obstacle {
 
   update(dt, synchronizedTime = null) {
     if (!this.active) return;
+    if (this.movementPhases) {
+      this.updatePhasedMovement(dt, synchronizedTime);
+      return;
+    }
 
     if (this.warningRemaining > 0) {
       this.warningRemaining = Math.max(0, this.warningRemaining - dt);
@@ -112,6 +142,66 @@ export class Obstacle {
         : -this.initialDirection;
     }
     this.angle = (this.angle + this.rotationSpeed * this.rotationDirection * dt) % (Math.PI * 2);
+  }
+
+  updatePhasedMovement(dt, synchronizedTime) {
+    const time = synchronizedTime === null ? this.elapsed + dt : synchronizedTime;
+    this.elapsed = time;
+    const phaseTime = (((time + this.phaseOffset) % this.phaseCycleDuration)
+      + this.phaseCycleDuration) % this.phaseCycleDuration;
+    let phaseStart = 0;
+    let phaseIndex = 0;
+    while (phaseIndex < this.movementPhases.length - 1
+      && phaseTime >= phaseStart + this.movementPhases[phaseIndex].duration) {
+      phaseStart += this.movementPhases[phaseIndex].duration;
+      phaseIndex += 1;
+    }
+
+    const phase = this.movementPhases[phaseIndex];
+    const phaseElapsed = phaseTime - phaseStart;
+    if (phaseIndex !== this.phaseIndex) {
+      this.phaseIndex = phaseIndex;
+      this.applyMovementPhase(phase);
+    }
+
+    this.warningRemaining = Math.max(0, phase.warningDuration - phaseElapsed);
+    if (this.warningRemaining > 0) return;
+
+    const movementElapsed = phaseElapsed - phase.warningDuration;
+    if (this.movementMode === "oscillate" && this.movementBounds && this.speed > 0) {
+      this.updateOscillation(movementElapsed);
+    } else if (this.movementBounds && this.speed > 0) {
+      this.updateLinearMotion(dt, movementElapsed);
+    }
+    if (this.movementMode === "rotate" && this.movementInterval > 0) {
+      const intervalIndex = Math.floor(
+        (movementElapsed + this.phaseOffset) / this.movementInterval
+      );
+      this.rotationDirection = intervalIndex % 2 === 0
+        ? this.initialDirection
+        : -this.initialDirection;
+    }
+    this.angle = (this.angle + this.rotationSpeed * this.rotationDirection * dt) % (Math.PI * 2);
+  }
+
+  applyMovementPhase(phase) {
+    this.movementMode = phase.movementMode;
+    this.movementAxis = { x: phase.movementAxis.x, y: phase.movementAxis.y };
+    this.movementBounds = phase.movementBounds ? { ...phase.movementBounds } : null;
+    this.movementPath = phase.movementPath
+      ? [...phase.movementPath].sort((a, b) => a.t - b.t)
+      : null;
+    this.speed = Math.max(0, phase.speed ?? this.speed);
+    this.direction = phase.direction < 0 ? -1 : 1;
+    this.initialDirection = this.direction;
+    this.rotationSpeed = phase.rotationSpeed ?? 0;
+    this.rotationDirection = phase.rotationDirection < 0 ? -1 : this.direction;
+    this.movementInterval = phase.movementInterval ?? 0;
+    this.warningDuration = phase.warningDuration ?? 0;
+    this.phaseLabel = phase.label || "";
+    this.offset = 0;
+    this.angle = this.baseAngle + (phase.angleOffset ?? 0);
+    this.pathTimeScale = this.getPathTimeScale();
   }
 
   updateLinearMotion(dt, time) {

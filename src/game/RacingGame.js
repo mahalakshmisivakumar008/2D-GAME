@@ -57,6 +57,8 @@ export class RacingGame {
     this.trainingNoticeRemaining = 0;
     this.menuNotice = "";
     this.menuNoticeRemaining = 0;
+    this.bossBarrier = null;
+    this.finalVictoryRemaining = 0;
     this.changeState(GAME_STATES.MENU);
   }
 
@@ -87,6 +89,7 @@ export class RacingGame {
     this.track = new Track(this.level);
     this.menuTrack = this.track;
     this.obstacleManager = new ObstacleManager(this.track, this.level.obstacles, this.assets);
+    this.bossBarrier = this.obstacleManager.obstacles.find((obstacle) => obstacle.bossBarrier) || null;
     this.checkpointManager = new CheckpointManager(this.level.checkpoints || []);
     this.timeFreeze = new TimeFreeze({
       ...TIME_FREEZE_CONFIG,
@@ -130,6 +133,7 @@ export class RacingGame {
     this.challengeResult = null;
     this.trainingNotice = "";
     this.trainingNoticeRemaining = 0;
+    this.finalVictoryRemaining = 0;
     const startPosition = this.level.startPosition || { x: 290, y: 435, angle: 0 };
     this.player = new Car({
       x: startPosition.x,
@@ -168,6 +172,7 @@ export class RacingGame {
     this.screenShakeRemaining = Math.max(0, this.screenShakeRemaining - dt);
     this.trainingNoticeRemaining = Math.max(0, this.trainingNoticeRemaining - dt);
     this.menuNoticeRemaining = Math.max(0, this.menuNoticeRemaining - dt);
+    this.finalVictoryRemaining = Math.max(0, this.finalVictoryRemaining - dt);
     if (input.wasPressed("KeyH") && !this.debugToggleLatched) {
       this.debugHitboxes = !this.debugHitboxes;
       this.debugToggleLatched = true;
@@ -289,7 +294,8 @@ export class RacingGame {
       const currentTrackProgress = playerProgress / total;
       const reachedCheckpoints = this.checkpointManager.update(
         previousTrackProgress,
-        currentTrackProgress
+        currentTrackProgress,
+        this.lap
       );
       reachedCheckpoints.forEach((checkpoint) => this.onCheckpoint(checkpoint));
       this.updateTrainingObjectives(dt, freezeEvents);
@@ -453,25 +459,26 @@ export class RacingGame {
     if (!this.challengeState) return;
 
     const sequence = this.challengeState.sequences[this.challengeState.currentIndex];
-    if (sequence) {
-      sequence.collisions += collisionHits;
+    if (sequence && (sequence.lap ?? 1) === this.lap) {
       const checkpoint = this.checkpointManager.checkpoints.find(
         (item) => item.id === sequence.checkpointId
       );
       if (!checkpoint) {
         throw new Error(`Challenge sequence ${sequence.id} has no matching checkpoint.`);
       }
-      if (freezeActivated
-        && progress >= sequence.startProgress
-        && progress < checkpoint.progress) {
-        sequence.freezeActivated = true;
-        this.setTrainingNotice(`TIME FREEZE LOGGED · ${sequence.label}`, "#62dfff");
+      if (progress >= sequence.startProgress && progress < checkpoint.progress) {
+        sequence.collisions += collisionHits;
+        if (freezeActivated) {
+          sequence.freezeActivated = true;
+          this.setTrainingNotice(`TIME FREEZE LOGGED · ${sequence.label}`, "#62dfff");
+        }
       }
     }
 
     reachedCheckpoints.forEach((checkpoint) => {
       const sequenceIndex = this.challengeState.sequences.findIndex(
         (item) => item.checkpointId === checkpoint.id
+          && (item.lap ?? 1) === checkpoint.lap
       );
       if (sequenceIndex < 0) return;
 
@@ -570,18 +577,28 @@ export class RacingGame {
       successful,
       ...scoreDetails,
       stars,
+      achievementStatus: successful
+        ? stars === 3 ? "NEON LEGEND" : stars === 2 ? "BARRIER BREAKER" : "FINISHER"
+        : "NOT EARNED",
       health: this.damageManager.health,
       maxHealth: this.damageManager.maxHealth,
       collisions: this.damageManager.collisionCount,
+      freezeCharges: this.timeFreeze.charges,
+      maxFreezeCharges: this.timeFreeze.maxCharges,
       elapsed: this.raceElapsed,
       timeLimit: this.level.timeLimit,
       sequences
     };
+    this.obstacleManager.setTimeScale(0);
+    this.finalVictoryRemaining = successful && this.level.finalChallenge ? 2.8 : 0;
     if (successful) {
       this.progressManager.recordLevelCompletion(this.levelIndex, this.challengeResult);
     }
+    const retryNotice = this.levelIndex < LEVELS.length - 1
+      ? `SEQUENCES INCOMPLETE - REPLAY TO UNLOCK LEVEL ${this.levelIndex + 2}`
+      : "SEQUENCES INCOMPLETE - REPLAY THE FINAL CHALLENGE";
     this.setTrainingNotice(
-      successful ? "CHALLENGE COMPLETE" : "SEQUENCES INCOMPLETE - REPLAY TO UNLOCK LEVEL 3",
+      successful ? "CHALLENGE COMPLETE" : retryNotice,
       successful ? "#d3fb64" : "#ffbd72"
     );
   }
@@ -711,7 +728,7 @@ export class RacingGame {
       ctx.translate((Math.random() * 2 - 1) * shake, (Math.random() * 2 - 1) * shake);
     }
     renderer.drawTrack(this.track, this.elapsed);
-    renderer.drawCheckpointMarkers(this.track, this.checkpointManager);
+    renderer.drawCheckpointMarkers(this.track, this.checkpointManager, this.lap);
     this.obstacleManager?.render(renderer, this.timeFreeze.active);
     this.freezePowerUps?.render(renderer);
     this.rivals.forEach((rival) => renderer.drawCar(rival));
@@ -730,7 +747,8 @@ export class RacingGame {
       );
     }
     if (state === GAME_STATES.PLAYING && this.challengeState) {
-      renderer.drawChallengeSequence(this.challengeState);
+      renderer.drawChallengeSequence(this.challengeState, this.lap, this.level.laps);
+      if (this.bossBarrier) renderer.drawBossBarrierStatus(this.bossBarrier);
     }
     if (this.trainingNoticeRemaining > 0) {
       renderer.drawTrainingNotice(this.trainingNotice, this.trainingNoticeRemaining);
@@ -756,7 +774,8 @@ export class RacingGame {
           this.challengeResult,
           this.progressManager.getRecord(this.levelIndex),
           this.level,
-          this.levelIndex
+          this.levelIndex,
+          this.finalVictoryRemaining
         );
       } else {
         const place = this.positionText();

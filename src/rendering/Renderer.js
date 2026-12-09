@@ -202,16 +202,18 @@ export class Renderer {
     car.render(this.ctx);
   }
 
-  drawCheckpointMarkers(track, checkpointManager) {
+  drawCheckpointMarkers(track, checkpointManager, currentLap = 1) {
     const { ctx } = this;
-    checkpointManager.checkpoints.forEach((checkpoint, checkpointIndex) => {
+    const checkpoints = checkpointManager.checkpoints
+      .filter((checkpoint) => checkpoint.lap === currentLap);
+    checkpoints.forEach((checkpoint) => {
       const index = Math.floor(checkpoint.progress * track.length);
       const point = track.points[index];
       const previous = track.points[(index + track.length - 1) % track.length];
       const next = track.points[(index + 1) % track.length];
       const angle = Math.atan2(next.y - previous.y, next.x - previous.x);
       const normal = { x: -Math.sin(angle), y: Math.cos(angle) };
-      const isNext = checkpoint === checkpointManager.nextCheckpoint;
+      const isNext = checkpoint === checkpointManager.nextCheckpointForLap(currentLap);
       const color = checkpoint.reached ? "#718676" : isNext ? "#9deeff" : "#6f8b79";
 
       ctx.save();
@@ -234,7 +236,8 @@ export class Renderer {
       if (isNext) {
         const labelX = point.x - normal.x * (track.width * 0.62);
         const labelY = point.y - normal.y * (track.width * 0.62);
-        this.drawText(`CP${checkpointIndex + 1} ${checkpoint.label}`, labelX, labelY, {
+        const checkpointIndex = checkpointManager.checkpoints.indexOf(checkpoint) + 1;
+        this.drawText(`CP${checkpointIndex} ${checkpoint.label}`, labelX, labelY, {
           size: 8,
           color,
           font: "'DM Mono', Consolas, monospace",
@@ -625,7 +628,7 @@ export class Renderer {
     });
   }
 
-  drawChallengeSequence(challengeState) {
+  drawChallengeSequence(challengeState, currentLap = 1, lapCount = 1) {
     const sequences = challengeState.sequences;
     const sequence = sequences[challengeState.currentIndex];
     const completed = sequences.filter((item) => item.completed).length;
@@ -647,7 +650,7 @@ export class Renderer {
     }
 
     this.drawText(
-      `SEQUENCE 0${challengeState.currentIndex + 1} / 0${sequences.length}  ·  ${sequence.label}`,
+      `SEQUENCE 0${challengeState.currentIndex + 1} / 0${sequences.length}  ·  LAP ${String(sequence.lap ?? currentLap).padStart(2, "0")}/${String(lapCount).padStart(2, "0")}  ·  ${sequence.label}`,
       500,
       130,
       {
@@ -690,6 +693,36 @@ export class Renderer {
       font: "'DM Mono', Consolas, monospace",
       weight: 500
     });
+  }
+
+  drawBossBarrierStatus(bossBarrier) {
+    this.drawPanel(252, 193, 496, 30, 0.9);
+    if (!bossBarrier.active) {
+      this.drawText("BOSS BARRIER DISABLED", 500, 212, {
+        size: 8,
+        color: "#ffbd72",
+        font: "'DM Mono', Consolas, monospace",
+        weight: 500
+      });
+      return;
+    }
+
+    const phaseCount = bossBarrier.movementPhases?.length ?? 0;
+    const phaseNumber = bossBarrier.phaseIndex < 0 ? 1 : bossBarrier.phaseIndex + 1;
+    const warning = bossBarrier.warningRemaining > 0
+      ? ` · SHIFT ${bossBarrier.warningRemaining.toFixed(1)}S`
+      : " · PHASE ACTIVE";
+    this.drawText(
+      `BOSS PHASE ${phaseNumber}/${phaseCount} · ${bossBarrier.phaseLabel || "INITIALIZING"}${warning}`,
+      500,
+      212,
+      {
+        size: 8,
+        color: bossBarrier.warningRemaining > 0 ? "#ffbd72" : "#79f5ff",
+        font: "'DM Mono', Consolas, monospace",
+        weight: 500
+      }
+    );
   }
 
   drawTrainingResults(result, bestRecord) {
@@ -781,8 +814,11 @@ export class Renderer {
     });
   }
 
-  drawChallengeResults(result, bestRecord, level, levelIndex) {
+  drawChallengeResults(result, bestRecord, level, levelIndex, victoryRemaining = 0) {
     this.drawPanel(152, 88, 696, 426, 0.97);
+    if (result.successful && level.finalChallenge && victoryRemaining > 0) {
+      this.drawVictoryAnimation(victoryRemaining, level.accent);
+    }
     this.drawText(
       result.successful ? `${level.name.toUpperCase()} COMPLETE` : "CHALLENGE INCOMPLETE",
       500,
@@ -820,6 +856,17 @@ export class Renderer {
         color: "#b8c2b9",
         font: "'DM Mono', Consolas, monospace",
         weight: 400
+      }
+    );
+    this.drawText(
+      `FREEZE CHARGES  ${result.freezeCharges}/${result.maxFreezeCharges}  ·  ACHIEVEMENT  ${result.achievementStatus}`,
+      500,
+      245,
+      {
+        size: 8,
+        color: result.successful ? level.accent : "#b8c2b9",
+        font: "'DM Mono', Consolas, monospace",
+        weight: 500
       }
     );
     result.sequences.forEach((sequence, index) => {
@@ -877,7 +924,7 @@ export class Renderer {
     this.drawPanel(545, 405, 250, 58, result.successful ? 0.94 : 0.62);
     this.drawText(
       result.successful
-        ? `ENTER  CONTINUE TO LEVEL ${levelIndex + 2}`
+        ? levelIndex < 3 ? `ENTER  CONTINUE TO LEVEL ${levelIndex + 2}` : "ENTER  TRACK SELECT"
         : "CONTINUE  LOCKED",
       670,
       434,
@@ -894,5 +941,36 @@ export class Renderer {
       font: "'DM Mono', Consolas, monospace",
       weight: 400
     });
+  }
+
+  drawVictoryAnimation(remaining, color) {
+    const progress = 1 - remaining / 2.8;
+    const alpha = Math.max(0, 0.55 * (1 - progress));
+    const { ctx } = this;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    for (let ring = 0; ring < 3; ring += 1) {
+      const radius = 30 + progress * 150 + ring * 18;
+      ctx.beginPath();
+      ctx.ellipse(500, 128, radius, radius * 0.36, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    for (let spark = 0; spark < 12; spark += 1) {
+      const angle = (Math.PI * 2 * spark) / 12;
+      const radius = 54 + progress * 58;
+      ctx.beginPath();
+      ctx.arc(
+        500 + Math.cos(angle) * radius,
+        128 + Math.sin(angle) * radius * 0.36,
+        2 + (spark % 3),
+        0,
+        Math.PI * 2
+      );
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+    ctx.restore();
   }
 }

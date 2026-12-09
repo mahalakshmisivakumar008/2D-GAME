@@ -23,11 +23,14 @@ Freeze lasts three seconds with an eight-second cooldown. Three checkpointed
 sequences increase the score multiplier; freeze the opening and final pairs,
 and conserve a charge through the rotating/sliding sequence.
 Level 4, Ultimate Time Freeze Challenge, is a four-lap race through eight
-high-speed hazards on a narrow neon circuit. Horizontal and vertical blockers,
-rotating and path-sliding hazards, synchronized gates, and rapidly reversing
-barriers are marked by animated danger lights. The challenge allows two health
-points, a 90-second timer, and three Time Freeze charges; each freeze lasts two
-seconds with a ten-second cooldown.
+high-speed hazards on a narrow neon circuit. Each lap has its own checkpointed
+sequence: cross-axis gates, rotating and sliding lanes, synchronized rapid
+reversals, then a final boss barrier. The barrier cycles through warned lateral,
+longitudinal, and rotating phases; save a Time Freeze charge for the final
+crossing. The challenge allows two health points, a 90-second timer, and three
+starting charges; each freeze lasts two seconds with a ten-second cooldown.
+The victory screen reports score, stars, remaining health and charges,
+completion time, and achievement status, with a brief victory animation.
 
 ## Run locally
 
@@ -74,9 +77,11 @@ steering animation, brake lights, and tire smoke under hard braking or sliding.
 
 Each track has its own obstacle layout and difficulty profile. Road blockers,
 traffic barriers, sliding hazards, and rotating barriers are loaded from
-`assets/`, managed independently, and removed after collisions. Player and
-obstacle sprites use configurable AABB hitboxes; wall and obstacle contacts are
-tracked per collision entry, and simultaneous obstacles are resolved together.
+`assets/` and managed independently. Ordinary hazards are removed after
+collisions; Level 4's phased boss barrier persists after impact so it remains
+available for the final-lap sequence. Player and obstacle sprites use
+configurable AABB hitboxes; wall and obstacle contacts are tracked per
+collision entry, and simultaneous obstacles are resolved together.
 Press **H** during a race to visualize the hitboxes. Obstacles support
 horizontal, vertical, lateral, alternating, oscillating, path-based, and
 synchronized movement, with warning flashes before moving hazards activate.
