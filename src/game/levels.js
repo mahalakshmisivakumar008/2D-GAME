@@ -19,6 +19,7 @@ export const LEVELS = [
       maxHealth: 3,
       damagePerHit: 1
     },
+    damageOnWallContact: true,
     timeFreeze: {
       duration: 5,
       cooldown: 3,
@@ -27,6 +28,18 @@ export const LEVELS = [
       cooldownAfterDuration: true
     },
     tutorial: true,
+    trainingObjectives: [
+      { id: "drive", instruction: "MOVE THE KART: DRIVE TO THE FIRST CHECKPOINT", points: 150 },
+      { id: "observe", instruction: "OBSERVE THE SLOW HAZARD MOVING", points: 250 },
+      { id: "freeze", instruction: "PRESS SPACE TO FREEZE THE OBSTACLES", points: 200 },
+      { id: "avoid", instruction: "AVOID COLLISIONS TO THE SAFE CHECKPOINT", points: 200 },
+      { id: "finish", instruction: "REACH THE CHECKERED FINISH LINE", points: 200 }
+    ],
+    checkpoints: [
+      { id: "observation", progress: 0.18, label: "OBSERVE" },
+      { id: "freeze-gate", progress: 0.43, label: "FREEZE" },
+      { id: "safe-return", progress: 0.82, label: "SAFE" }
+    ],
     obstacles: {
       difficulty: "easy",
       maxActive: 2,

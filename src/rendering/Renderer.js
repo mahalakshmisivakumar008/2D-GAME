@@ -166,6 +166,48 @@ export class Renderer {
     car.render(this.ctx);
   }
 
+  drawCheckpointMarkers(track, checkpointManager) {
+    const { ctx } = this;
+    checkpointManager.checkpoints.forEach((checkpoint, checkpointIndex) => {
+      const index = Math.floor(checkpoint.progress * track.length);
+      const point = track.points[index];
+      const previous = track.points[(index + track.length - 1) % track.length];
+      const next = track.points[(index + 1) % track.length];
+      const angle = Math.atan2(next.y - previous.y, next.x - previous.x);
+      const normal = { x: -Math.sin(angle), y: Math.cos(angle) };
+      const isNext = checkpoint === checkpointManager.nextCheckpoint;
+      const color = checkpoint.reached ? "#718676" : isNext ? "#9deeff" : "#6f8b79";
+
+      ctx.save();
+      for (const side of [-1, 1]) {
+        ctx.fillStyle = color;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = isNext ? 10 : 4;
+        ctx.beginPath();
+        ctx.arc(
+          point.x + normal.x * track.width * 0.43 * side,
+          point.y + normal.y * track.width * 0.43 * side,
+          isNext ? 5 : 3.5,
+          0,
+          Math.PI * 2
+        );
+        ctx.fill();
+      }
+      ctx.restore();
+
+      if (isNext) {
+        const labelX = point.x - normal.x * (track.width * 0.62);
+        const labelY = point.y - normal.y * (track.width * 0.62);
+        this.drawText(`CP${checkpointIndex + 1} ${checkpoint.label}`, labelX, labelY, {
+          size: 8,
+          color,
+          font: "'DM Mono', Consolas, monospace",
+          weight: 500
+        });
+      }
+    });
+  }
+
   drawObstacle(obstacle, frozen = false) {
     obstacle.render(this.ctx, frozen);
   }
@@ -388,7 +430,7 @@ export class Renderer {
     );
     this.drawText(
       level.practice
-        ? `NO TIME LIMIT  ·  HITS ${game.damageManager.collisionCount}`
+        ? `SCORE ${String(game.getTrainingScore()).padStart(4, "0")}  ·  HITS ${game.damageManager.collisionCount}`
         : `POSITION  ${game.positionText()}  ·  HITS ${game.damageManager.collisionCount}`,
       500,
       68,
@@ -399,6 +441,19 @@ export class Renderer {
         weight: 400
       }
     );
+    if (level.practice) {
+      this.drawText(
+        `CHECKPOINT ${game.checkpointManager.reachedCount}/${game.checkpointManager.checkpoints.length}`,
+        500,
+        82,
+        {
+          size: 8,
+          color: "#b8c2b9",
+          font: "'DM Mono', Consolas, monospace",
+          weight: 400
+        }
+      );
+    }
 
     this.drawPanel(764, 20, 214, 84, 0.86);
     this.drawText(`${Math.round(Math.abs(game.player.speed) * 0.62)}`, 805, 48, {
@@ -489,26 +544,133 @@ export class Renderer {
     });
   }
 
-  drawTutorial(step) {
-    const instructions = [
-      "HOLD W / UP ARROW TO ACCELERATE",
-      "STEER WITH A / D OR LEFT / RIGHT",
-      "PRESS SPACE TO FREEZE OBSTACLES",
-      "FOLLOW THE ROAD TO THE CHECKERED FINISH"
-    ];
-    const index = Math.min(instructions.length - 1, Math.max(0, step));
-    this.drawPanel(275, 117, 450, 64, 0.9);
-    this.drawText(`TRAINING TIP  0${index + 1} / 04`, 500, 135, {
+  drawTrainingObjective(trainingState, checkpointManager, score) {
+    const objectives = trainingState.objectives;
+    const objective = objectives[trainingState.currentIndex];
+    if (!objective) return;
+    const completed = objectives.filter((item) => item.completed).length;
+    const index = trainingState.currentIndex + 1;
+    this.drawPanel(252, 113, 496, 72, 0.92);
+    this.drawText(`OBJECTIVE 0${index} / 0${objectives.length}  ·  ${completed} DONE  ·  SCORE ${score}`, 500, 130, {
       size: 8,
       color: "#9deeff",
       font: "'DM Mono', Consolas, monospace",
       weight: 500
     });
-    this.drawText(instructions[index], 500, 157, {
-      size: 11,
+    this.drawText(objective.instruction, 500, 153, {
+      size: 9,
       color: "#f0f3e8",
       font: "'DM Mono', Consolas, monospace",
       weight: 500
+    });
+    const detail = objective.id === "observe"
+      ? `WATCH ${trainingState.observationTime.toFixed(1)} / 0.8 SEC`
+      : `CHECKPOINT ${checkpointManager.reachedCount} / ${checkpointManager.checkpoints.length}`;
+    this.drawText(detail, 500, 173, {
+      size: 8,
+      color: "#b8c2b9",
+      font: "'DM Mono', Consolas, monospace",
+      weight: 400
+    });
+  }
+
+  drawTrainingNotice(notice, remaining) {
+    if (!notice || remaining <= 0) return;
+    this.drawPanel(337, 474, 326, 38, 0.88);
+    this.drawText(notice.text, 500, 493, {
+      size: 9,
+      color: notice.color,
+      font: "'DM Mono', Consolas, monospace",
+      weight: 500
+    });
+  }
+
+  drawTrainingResults(result, bestRecord) {
+    this.drawPanel(152, 88, 696, 426, 0.97);
+    this.drawText(result.successful ? "LEVEL COMPLETE" : "TRAINING INCOMPLETE", 500, 125, {
+      size: 37,
+      color: result.successful ? "#d3fb64" : "#ffbd72"
+    });
+    const stars = Array.from({ length: 3 }, (_, index) => index < result.stars ? "★" : "☆").join("  ");
+    this.drawText(stars, 500, 169, {
+      size: 31,
+      color: result.stars > 0 ? "#ffdc75" : "#829087"
+    });
+    const bestScore = bestRecord ? bestRecord.bestScore.toLocaleString("en-US") : "—";
+    this.drawText(
+      `SCORE  ${result.score.toLocaleString("en-US")}  ·  BEST  ${bestScore}`,
+      500,
+      209,
+      {
+        size: 12,
+        color: "#f0f3e8",
+        font: "'DM Mono', Consolas, monospace",
+        weight: 500
+      }
+    );
+    this.drawText(
+      `HEALTH  ${result.health}/${result.maxHealth}  ·  HITS  ${result.collisions}  ·  CHECKPOINTS  ${result.checkpoints}/${result.totalCheckpoints}`,
+      500,
+      233,
+      {
+        size: 9,
+        color: "#b8c2b9",
+        font: "'DM Mono', Consolas, monospace",
+        weight: 400
+      }
+    );
+
+    result.objectives.forEach((objective, index) => {
+      const state = !objective.completed
+        ? "INCOMPLETE"
+        : objective.success
+          ? "COMPLETE"
+          : "COLLISION";
+      const color = !objective.completed
+        ? "#9ca99e"
+        : objective.success
+          ? "#d3fb64"
+          : "#ffbd72";
+      this.drawText(`${String(index + 1).padStart(2, "0")}  ${objective.instruction}`, 206, 268 + index * 23, {
+        size: 8,
+        align: "left",
+        color: "#dce5d2",
+        font: "'DM Mono', Consolas, monospace",
+        weight: 400
+      });
+      this.drawText(state, 790, 268 + index * 23, {
+        size: 8,
+        align: "right",
+        color,
+        font: "'DM Mono', Consolas, monospace",
+        weight: 500
+      });
+    });
+
+    this.drawPanel(205, 405, 250, 58, 0.94);
+    this.drawText("R  RETRY LEVEL 1", 330, 434, {
+      size: 12,
+      color: "#dce5d2",
+      font: "'DM Mono', Consolas, monospace",
+      weight: 500
+    });
+    this.drawPanel(545, 405, 250, 58, result.successful ? 0.94 : 0.62);
+    this.drawText(
+      result.successful ? "ENTER  CONTINUE TO LEVEL 2" : "CONTINUE  LOCKED",
+      670,
+      434,
+      {
+        size: 10,
+        color: result.successful ? "#d3fb64" : "#829087",
+        font: "'DM Mono', Consolas, monospace",
+        weight: 500
+      }
+    );
+    this.drawText("ESC  TRACK SELECT", 500, 489, {
+      size: 8,
+      color: "#a9b5aa",
+      font: "'DM Mono', Consolas, monospace",
+      weight: 400
     });
   }
 }

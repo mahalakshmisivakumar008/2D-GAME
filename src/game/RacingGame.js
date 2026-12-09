@@ -9,9 +9,22 @@ import { TimeFreeze, TIME_FREEZE_CONFIG } from "./TimeFreeze.js";
 import { Track } from "./track.js";
 import { aabbIntersects, getAabb, getTrackWallContact } from "./collision.js";
 import { SoundEffects } from "../audio/SoundEffects.js";
+import { CheckpointManager } from "./CheckpointManager.js";
+import { ProgressManager } from "./ProgressManager.js";
 
 const PLAYER_COLOR = "#d3fb64";
 const RIVAL_COLORS = ["#ff715e", "#6fd5f3", "#e7a4ff"];
+const TRAINING_OBSERVATION_DISTANCE = 130;
+const TRAINING_OBSERVATION_DURATION = 0.75;
+const TRAINING_SCORE_PER_HEALTH = 100;
+const TRAINING_COLLISION_PENALTY = 100;
+
+function crossedProgress(previous, current, target) {
+  if (previous === current) return false;
+  return previous < current
+    ? target > previous && target <= current
+    : target > previous || target <= current;
+}
 
 export class RacingGame {
   constructor(assets = null) {
@@ -40,8 +53,14 @@ export class RacingGame {
     this.countdown = 0;
     this.debugHitboxes = false;
     this.debugToggleLatched = false;
-    this.tutorialStep = 0;
-    this.tutorialActions = { accelerated: false, steered: false, froze: false };
+    this.progressManager = new ProgressManager();
+    this.checkpointManager = null;
+    this.trainingState = null;
+    this.trainingResult = null;
+    this.trainingNotice = "";
+    this.trainingNoticeRemaining = 0;
+    this.menuNotice = "";
+    this.menuNoticeRemaining = 0;
     this.changeState(GAME_STATES.MENU);
   }
 
@@ -57,10 +76,22 @@ export class RacingGame {
   }
 
   startRace(levelIndex = this.levelIndex) {
+    if (!Number.isInteger(levelIndex) || levelIndex < 0 || levelIndex >= LEVELS.length) {
+      throw new RangeError(`Unknown level index: ${levelIndex}`);
+    }
+    if (!this.progressManager.isLevelUnlocked(levelIndex)) {
+      this.menuNotice = `COMPLETE LEVEL ${levelIndex} TO UNLOCK THIS TRACK`;
+      this.menuNoticeRemaining = 2.5;
+      return false;
+    }
+
     this.levelIndex = levelIndex;
+    this.menuIndex = levelIndex;
+    this.menuNoticeRemaining = 0;
     this.track = new Track(this.level);
     this.menuTrack = this.track;
     this.obstacleManager = new ObstacleManager(this.track, this.level.obstacles, this.assets);
+    this.checkpointManager = new CheckpointManager(this.level.checkpoints || []);
     this.timeFreeze = new TimeFreeze({
       ...TIME_FREEZE_CONFIG,
       ...this.level.timeFreeze
@@ -68,6 +99,28 @@ export class RacingGame {
     this.freezeEffects = new FreezeEffects();
     this.freezePowerUps = new FreezePowerUpManager(this.track, this.level.freezePowerUps);
     this.damageManager = new DamageManager(this.level.damage);
+    this.trainingState = this.level.trainingObjectives
+      ? {
+        objectives: this.level.trainingObjectives.map((objective) => ({
+          ...objective,
+          completed: false,
+          success: false
+        })),
+        currentIndex: 0,
+        observationTime: 0,
+        observationStart: this.obstacleManager.obstacles[0]
+          ? {
+            x: this.obstacleManager.obstacles[0].x,
+            y: this.obstacleManager.obstacles[0].y
+          }
+          : null,
+        freezeActivated: false,
+        avoidClean: true
+      }
+      : null;
+    this.trainingResult = null;
+    this.trainingNotice = "";
+    this.trainingNoticeRemaining = 0;
     const startPosition = this.level.startPosition || { x: 290, y: 435, angle: 0 };
     this.player = new Car({
       x: startPosition.x,
@@ -98,13 +151,14 @@ export class RacingGame {
     this.lap = 1;
     this.countdown = this.level.practice ? 0 : 3;
     this.previousProgress = this.track.nearestPoint(this.player.x, this.player.y).index;
-    this.tutorialStep = 0;
-    this.tutorialActions = { accelerated: false, steered: false, froze: false };
     this.changeState(this.level.tutorial ? GAME_STATES.LEVEL_INTRO : GAME_STATES.PLAYING);
+    return true;
   }
 
   update(dt, input) {
     this.screenShakeRemaining = Math.max(0, this.screenShakeRemaining - dt);
+    this.trainingNoticeRemaining = Math.max(0, this.trainingNoticeRemaining - dt);
+    this.menuNoticeRemaining = Math.max(0, this.menuNoticeRemaining - dt);
     if (input.wasPressed("KeyH") && !this.debugToggleLatched) {
       this.debugHitboxes = !this.debugHitboxes;
       this.debugToggleLatched = true;
@@ -119,12 +173,10 @@ export class RacingGame {
   updateState(state, dt, input) {
     if (state === GAME_STATES.MENU) {
       if (input.wasPressed("ArrowLeft", "KeyA")) {
-        this.menuIndex = (this.menuIndex + LEVELS.length - 1) % LEVELS.length;
-        this.levelIndex = this.menuIndex;
+        this.moveMenuSelection(-1);
       }
       if (input.wasPressed("ArrowRight", "KeyD")) {
-        this.menuIndex = (this.menuIndex + 1) % LEVELS.length;
-        this.levelIndex = this.menuIndex;
+        this.moveMenuSelection(1);
       }
       if (input.wasPressed("Enter", "Space")) this.startRace(this.menuIndex);
       if (input.wasPressed("Digit1", "Digit2", "Digit3", "Digit4")) {
@@ -160,7 +212,6 @@ export class RacingGame {
 
       this.damageManager.update(dt);
       const freezeEvents = this.timeFreeze.update(dt, input);
-      this.updateTutorial(input, freezeEvents);
       if (freezeEvents.expired) {
         this.freezeEffects.triggerExpiration(this.player.x, this.player.y);
         this.soundEffects.play("freezeExpired");
@@ -186,10 +237,25 @@ export class RacingGame {
       this.obstacleManager.resolvePlayerCollision(this.player, this.track);
       const obstacleHits = this.player.collisionEvents
         .filter((event) => event.type === "obstacle").length;
-      if (obstacleHits > 0) {
+      const wallHits = this.level.damageOnWallContact
+        ? this.player.collisionEvents.filter((event) => event.type === "wall").length
+        : 0;
+      const collisionHits = obstacleHits + wallHits;
+      if (collisionHits > 0) {
         this.player.triggerCollisionAnimation();
         this.screenShakeRemaining = this.screenShakeDuration;
-        const damage = this.damageManager.registerCollision(obstacleHits);
+        const damage = this.damageManager.registerCollision(collisionHits);
+        if (this.trainingState) {
+          if (this.currentTrainingObjective()?.id === "avoid") {
+            this.trainingState.avoidClean = false;
+          }
+          this.setTrainingNotice(
+            damage.damaged
+              ? `COLLISION - ${this.damageManager.health} HEALTH LEFT`
+              : "COLLISION - DRIVE CAREFULLY",
+            "#ffbd72"
+          );
+        }
         this.player.invulnerable = this.damageManager.invulnerable;
         this.player.invulnerabilityTime = this.damageManager.invulnerabilityRemaining;
         this.repositionPlayerSafely();
@@ -210,9 +276,23 @@ export class RacingGame {
 
       const playerProgress = this.track.nearestPoint(this.player.x, this.player.y).index;
       const total = this.track.length;
-      if (this.previousProgress > total * 0.82 && playerProgress < total * 0.18) {
+      const previousTrackProgress = this.previousProgress / total;
+      const currentTrackProgress = playerProgress / total;
+      const reachedCheckpoints = this.checkpointManager.update(
+        previousTrackProgress,
+        currentTrackProgress
+      );
+      reachedCheckpoints.forEach((checkpoint) => this.onCheckpoint(checkpoint));
+      this.updateTrainingObjectives(dt, freezeEvents);
+
+      const finishProgress = this.level.finishZone?.progress ?? 0;
+      if (crossedProgress(previousTrackProgress, currentTrackProgress, finishProgress)) {
         this.lap += 1;
         if (this.lap > this.level.laps) {
+          if (this.currentTrainingObjective()?.id === "finish") {
+            this.completeTrainingObjective("finish", true);
+          }
+          this.completeLevel();
           this.changeState(GAME_STATES.LEVEL_COMPLETE);
           return;
         }
@@ -240,8 +320,12 @@ export class RacingGame {
 
     if (state === GAME_STATES.LEVEL_COMPLETE) {
       if (input.wasPressed("Enter", "Space")) {
-        if (this.levelIndex < LEVELS.length - 1) this.startRace(this.levelIndex + 1);
-        else this.changeState(GAME_STATES.MENU);
+        const canContinue = !this.level.tutorial || this.trainingResult?.successful;
+        if (canContinue && this.levelIndex < LEVELS.length - 1) {
+          this.startRace(this.levelIndex + 1);
+        } else if (canContinue) {
+          this.changeState(GAME_STATES.MENU);
+        }
       }
       if (input.wasPressed("KeyR")) this.startRace(this.levelIndex);
       if (input.wasPressed("Escape")) this.changeState(GAME_STATES.MENU);
@@ -251,6 +335,16 @@ export class RacingGame {
     if (state === GAME_STATES.GAME_OVER) {
       if (input.wasPressed("Enter", "Space", "KeyR")) this.startRace(this.levelIndex);
       if (input.wasPressed("Escape")) this.changeState(GAME_STATES.MENU);
+    }
+  }
+
+  moveMenuSelection(direction) {
+    for (let offset = 1; offset <= LEVELS.length; offset += 1) {
+      const candidate = (this.menuIndex + direction * offset + LEVELS.length * 2) % LEVELS.length;
+      if (!this.progressManager.isLevelUnlocked(candidate)) continue;
+      this.menuIndex = candidate;
+      this.levelIndex = candidate;
+      return;
     }
   }
 
@@ -265,24 +359,131 @@ export class RacingGame {
     return `${position}${["ST", "ND", "RD", "TH"][position - 1]}`;
   }
 
-  updateTutorial(input, freezeEvents) {
-    if (!this.level.tutorial) return;
-    this.tutorialActions.accelerated ||= input.isDown("ArrowUp", "KeyW");
-    this.tutorialActions.steered ||= input.isDown(
-      "ArrowLeft",
-      "ArrowRight",
-      "KeyA",
-      "KeyD"
-    );
-    this.tutorialActions.froze ||= freezeEvents.activated;
+  currentTrainingObjective() {
+    return this.trainingState?.objectives[this.trainingState.currentIndex] || null;
+  }
 
-    if (this.tutorialStep === 0 && this.tutorialActions.accelerated) {
-      this.tutorialStep = 1;
-    } else if (this.tutorialStep === 1 && this.tutorialActions.steered) {
-      this.tutorialStep = 2;
-    } else if (this.tutorialStep === 2 && this.tutorialActions.froze) {
-      this.tutorialStep = 3;
+  completeTrainingObjective(id, success = true) {
+    const objective = this.currentTrainingObjective();
+    if (!objective || objective.id !== id) return false;
+    objective.completed = true;
+    objective.success = success;
+    this.trainingState.currentIndex += 1;
+    this.setTrainingNotice(
+      success ? "TRAINING OBJECTIVE COMPLETE" : "CHECKPOINT REACHED - KEEP PRACTICING",
+      success ? "#d3fb64" : "#ffbd72"
+    );
+    if (id === "freeze") this.trainingState.avoidClean = true;
+    return true;
+  }
+
+  updateTrainingObjectives(dt, freezeEvents) {
+    if (!this.trainingState) return;
+    this.trainingState.freezeActivated ||= freezeEvents.activated;
+
+    const objective = this.currentTrainingObjective();
+    if (!objective) return;
+
+    if (objective.id === "drive") return;
+
+    if (objective.id === "observe") {
+      const obstacle = this.obstacleManager.obstacles.find(
+        (item) => item.active && item.type === "slidingObstacle"
+      );
+      const moved = obstacle && this.trainingState.observationStart
+        ? Math.hypot(
+          obstacle.x - this.trainingState.observationStart.x,
+          obstacle.y - this.trainingState.observationStart.y
+        ) >= 6
+        : false;
+      const nearby = obstacle
+        && Math.hypot(obstacle.x - this.player.x, obstacle.y - this.player.y)
+          <= TRAINING_OBSERVATION_DISTANCE;
+      if (moved && nearby && obstacle.warningRemaining <= 0 && !this.timeFreeze.active) {
+        this.trainingState.observationTime += dt;
+      } else {
+        this.trainingState.observationTime = 0;
+      }
+      if (this.trainingState.observationTime >= TRAINING_OBSERVATION_DURATION) {
+        this.completeTrainingObjective("observe");
+      }
+      return;
     }
+
+    if (objective.id === "freeze" && this.trainingState.freezeActivated) {
+      this.completeTrainingObjective("freeze");
+      return;
+    }
+
+  }
+
+  onCheckpoint(checkpoint) {
+    this.setTrainingNotice(`CHECKPOINT ${checkpoint.label}`, "#9deeff");
+    if (checkpoint.id === "observation"
+      && this.currentTrainingObjective()?.id === "drive") {
+      this.completeTrainingObjective("drive");
+    }
+    if (checkpoint.id === "safe-return"
+      && this.currentTrainingObjective()?.id === "avoid") {
+      this.completeTrainingObjective("avoid", this.trainingState.avoidClean);
+    }
+  }
+
+  setTrainingNotice(text, color) {
+    this.trainingNotice = { text, color };
+    this.trainingNoticeRemaining = 2;
+  }
+
+  getTrainingScore() {
+    if (!this.trainingState || !this.damageManager) return 0;
+    const objectivePoints = this.trainingState.objectives.reduce(
+      (total, objective) => total + (objective.completed && objective.success ? objective.points : 0),
+      0
+    );
+    const healthPoints = Math.ceil(this.damageManager.health * TRAINING_SCORE_PER_HEALTH);
+    const startingHealthPoints = Math.ceil(this.damageManager.maxHealth * TRAINING_SCORE_PER_HEALTH);
+    const collisionPenalty = this.damageManager.collisionCount * TRAINING_COLLISION_PENALTY;
+    return Math.max(0, objectivePoints + healthPoints - startingHealthPoints - collisionPenalty);
+  }
+
+  completeLevel() {
+    if (!this.trainingState) {
+      const score = Math.max(
+        0,
+        Math.round(this.damageManager.health * 10
+          - this.damageManager.collisionCount * TRAINING_COLLISION_PENALTY)
+      );
+      const stars = score >= 800 ? 3 : score >= 500 ? 2 : 1;
+      this.progressManager.recordLevelCompletion(this.levelIndex, {
+        successful: this.damageManager.health > 0,
+        score,
+        stars
+      });
+      return;
+    }
+    const objectives = this.trainingState.objectives.map((objective) => ({ ...objective }));
+    const successful = objectives.every((objective) => objective.completed && objective.success)
+      && this.damageManager.health > 0;
+    const score = this.getTrainingScore();
+    const stars = successful
+      ? score >= 950 ? 3 : score >= 750 ? 2 : 1
+      : 0;
+    this.trainingResult = {
+      successful,
+      score,
+      stars,
+      health: this.damageManager.health,
+      maxHealth: this.damageManager.maxHealth,
+      collisions: this.damageManager.collisionCount,
+      checkpoints: this.checkpointManager.reachedCount,
+      totalCheckpoints: this.checkpointManager.checkpoints.length,
+      objectives
+    };
+    if (successful) this.progressManager.recordLevelCompletion(this.levelIndex, this.trainingResult);
+    this.setTrainingNotice(
+      successful ? "TRAINING COMPLETE" : "TRAINING INCOMPLETE - RETRY TO UNLOCK THE NEXT LEVEL",
+      successful ? "#d3fb64" : "#ffbd72"
+    );
   }
 
   resetPlayer() {
@@ -365,6 +566,7 @@ export class RacingGame {
       ctx.translate((Math.random() * 2 - 1) * shake, (Math.random() * 2 - 1) * shake);
     }
     renderer.drawTrack(this.track, this.elapsed);
+    renderer.drawCheckpointMarkers(this.track, this.checkpointManager);
     this.obstacleManager?.render(renderer, this.timeFreeze.active);
     this.freezePowerUps?.render(renderer);
     this.rivals.forEach((rival) => renderer.drawCar(rival));
@@ -375,8 +577,15 @@ export class RacingGame {
     renderer.drawHud(this);
 
     if (state === GAME_STATES.LEVEL_INTRO) this.renderLevelIntro(renderer);
-    if (state === GAME_STATES.PLAYING && this.level.tutorial) {
-      renderer.drawTutorial(this.tutorialStep);
+    if (state === GAME_STATES.PLAYING && this.trainingState) {
+      renderer.drawTrainingObjective(
+        this.trainingState,
+        this.checkpointManager,
+        this.getTrainingScore()
+      );
+    }
+    if (this.trainingNoticeRemaining > 0) {
+      renderer.drawTrainingNotice(this.trainingNotice, this.trainingNoticeRemaining);
     }
     if (state === GAME_STATES.PLAYING && this.countdown > 0) {
       const number = Math.ceil(this.countdown);
@@ -389,10 +598,15 @@ export class RacingGame {
     }
     if (state === GAME_STATES.PAUSED) this.renderOverlay(renderer, "PAUSED", "ESC / ENTER  RESUME     ·     R  RESTART     ·     Q  MENU");
     if (state === GAME_STATES.LEVEL_COMPLETE) {
-      const place = this.positionText();
-      const title = this.level.practice ? "TRAINING COMPLETE" : "RACE COMPLETE";
-      const result = this.level.practice ? "" : `${place} PLACE  ·  `;
-      this.renderOverlay(renderer, title, `${result}ENTER / SPACE  ${this.levelIndex < LEVELS.length - 1 ? "NEXT TRACK" : "MAIN MENU"}  ·  R  REPLAY`);
+      if (this.trainingResult) {
+        renderer.drawTrainingResults(
+          this.trainingResult,
+          this.progressManager.getRecord(this.levelIndex)
+        );
+      } else {
+        const place = this.positionText();
+        this.renderOverlay(renderer, "RACE COMPLETE", `${place} PLACE  ·  ENTER / SPACE  ${this.levelIndex < LEVELS.length - 1 ? "NEXT TRACK" : "MAIN MENU"}  ·  R  REPLAY`);
+      }
     }
     if (state === GAME_STATES.GAME_OVER) {
       const title = this.gameOverReason === "damage" ? "KART WRECKED" : "TIME EXPIRED";
@@ -426,9 +640,11 @@ export class RacingGame {
     LEVELS.forEach((item, index) => {
       const x = startX + index * (cardWidth + gap);
       const selected = index === this.menuIndex;
+      const unlocked = this.progressManager.isLevelUnlocked(index);
+      const record = this.progressManager.getRecord(index);
       renderer.drawPanel(x, 310, cardWidth, 112, selected ? 0.95 : 0.76);
       ctx.save();
-      ctx.strokeStyle = selected ? item.accent : "rgba(255,255,255,0.1)";
+      ctx.strokeStyle = selected && unlocked ? item.accent : "rgba(255,255,255,0.1)";
       ctx.lineWidth = selected ? 2 : 1;
       ctx.beginPath();
       ctx.roundRect(x, 310, cardWidth, 112, 12);
@@ -437,22 +653,41 @@ export class RacingGame {
       renderer.drawText(`0${index + 1}`, x + 17, 332, {
         size: 12,
         align: "left",
-        color: item.accent,
+        color: unlocked ? item.accent : "#6f7a72",
         font: "'DM Mono', Consolas, monospace",
         weight: 500
       });
       renderer.drawText(item.name, x + cardWidth / 2, 365, {
         size: 20,
-        color: selected ? "#f0f3e8" : "#a8b4aa"
+        color: unlocked && selected ? "#f0f3e8" : "#77837a"
       });
       renderer.drawText(`${item.laps} LAPS  ·  ${item.location}`, x + cardWidth / 2, 397, {
         size: 8,
-        color: "#9eaaa0",
+        color: unlocked ? "#9eaaa0" : "#68736b",
         font: "'DM Mono', Consolas, monospace",
         weight: 400
       });
+      renderer.drawText(
+        !unlocked ? "LOCKED" : record ? `BEST ${record.bestScore}  ·  ${record.stars} STARS` : "AVAILABLE",
+        x + cardWidth / 2,
+        412,
+        {
+          size: 7,
+          color: unlocked ? item.accent : "#ffbd72",
+          font: "'DM Mono', Consolas, monospace",
+          weight: 500
+        }
+      );
     });
 
+    if (this.menuNoticeRemaining > 0) {
+      renderer.drawText(this.menuNotice, 500, 445, {
+        size: 9,
+        color: "#ffbd72",
+        font: "'DM Mono', Consolas, monospace",
+        weight: 500
+      });
+    }
     renderer.drawText("←  →  SELECT TRACK", 500, 466, {
       size: 10,
       color: "#c5d0c5",
@@ -460,13 +695,13 @@ export class RacingGame {
       weight: 400
     });
     renderer.drawPanel(352, 493, 296, 50, 0.95);
-    renderer.drawText("ENTER  /  SPACE  —  START RACE", 500, 518, {
+    renderer.drawText(`ENTER  /  SPACE  —  START ${level.tutorial ? "TRAINING" : "RACE"}`, 500, 518, {
       size: 13,
       color: level.accent,
       font: "'DM Mono', Consolas, monospace",
       weight: 500
     });
-    renderer.drawText("OR PRESS 1 — 4 TO QUICK SELECT", 500, 565, {
+    renderer.drawText("1 — 4  SELECT UNLOCKED TRACKS  ·  COMPLETE LEVELS TO UNLOCK MORE", 500, 565, {
       size: 9,
       color: "#a9b5aa",
       font: "'DM Mono', Consolas, monospace",

@@ -5,6 +5,10 @@ each with its own course shape, handling, rival pace, and lap count.
 It uses native JavaScript modules and has no build step or external runtime dependencies.
 Level 1, Beginner Training Road, is a no-timer practice lap with a guided tutorial,
 two slow-moving obstacles, three health points, and an unlimited Time Freeze ability.
+Its five sequential objectives use track checkpoints to teach driving, observing
+hazard movement, freezing obstacles, avoiding collisions, and finishing the lap.
+Successful completion awards up to three stars, saves the best score, and unlocks
+Level 2 in browser storage.
 
 ## Run locally
 
@@ -27,8 +31,9 @@ Then open `http://localhost:8000` in a modern browser.
 - **R:** restart the current race
 - **Q:** return to track selection while paused
 - **Left / Right:** choose a track in the menu
-- **1–4:** quick-start a track from the menu
-- **Enter / Space in menus:** start, continue to the next track, or restart after time expires
+- **1–4:** quick-start an unlocked track from the menu
+- **Enter / Space:** start training, continue after a successful result, or retry after game over
+- **Escape on result screens:** return to track selection
 
 ## Project layout
 
@@ -41,7 +46,7 @@ Then open `http://localhost:8000` in a modern browser.
 The engine uses a capped 60 Hz fixed-step update inside `requestAnimationFrame`,
 then renders once per frame. Static track artwork is cached per track; animated
 road markings and car/HUD layers are drawn separately. The game states are
-`MENU`, `PLAYING`, `PAUSED`, `GAME_OVER`, and `LEVEL_COMPLETE`.
+`MENU`, `LEVEL_INTRO`, `PLAYING`, `PAUSED`, `GAME_OVER`, and `LEVEL_COMPLETE`.
 
 The player car sprite is loaded from `assets/player-car.svg`. Player movement
 uses delta-time-based arcade acceleration, braking, steering, grip, and
@@ -65,7 +70,10 @@ unlimited-use freeze with its own cooldown.
 Obstacle impacts reduce kart health, increment the hit counter, trigger
 temporary invulnerability, and use collision sparks, screen shake, and safe
 repositioning. Four unprotected damage events end the race; simultaneous
-obstacle contacts count individually but apply damage once. Beginner Training
-Road uses three health points and has no time limit or rival karts. Its intro
-and sequential driving, steering, Time Freeze, and finish-line tips are part of
-the level. Health and hit totals appear in the HUD.
+obstacle contacts count individually but apply damage once on the standard
+tracks. Beginner Training Road instead uses three health points and has no time
+limit or rival karts. Its intro and sequential driving, observation, Time Freeze,
+collision-avoidance, and finish-line objectives appear in the HUD. Checkpoints,
+health, hits, and score are tracked through the run. The completion screen
+displays objective results, health, score, and stars, and offers retry or
+continue. Level unlocks and best scores persist in browser local storage.
