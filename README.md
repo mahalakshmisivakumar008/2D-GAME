@@ -65,6 +65,7 @@ Then open `http://localhost:8000` in a modern browser.
 - `game.js` — all game logic, rendering, input, assets, audio, and startup code
 - `index.html`, `style.css` — page shell and responsive canvas layout
 - `assets/` — player and obstacle sprites
+- `TESTING_REPORT.md` — integration coverage, campaign results, and performance observations
 
 The engine uses a capped 60 Hz fixed-step update inside `requestAnimationFrame`,
 then renders once per frame. Static track artwork is cached per track; animated
