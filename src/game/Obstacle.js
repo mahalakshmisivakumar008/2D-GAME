@@ -1,3 +1,5 @@
+import { normalizeHitbox } from "./collision.js";
+
 export class Obstacle {
   constructor({
     id,
@@ -20,7 +22,8 @@ export class Obstacle {
     syncGroup = null,
     warningDuration = 0,
     rotationDirection = direction,
-    offset = 0
+    offset = 0,
+    collisionHitbox = null
   }) {
     if (!position || !Number.isFinite(position.x) || !Number.isFinite(position.y)) {
       throw new TypeError("Obstacle position must contain finite x and y coordinates.");
@@ -41,6 +44,7 @@ export class Obstacle {
     this.origin = { x: origin.x, y: origin.y };
     this.width = width;
     this.height = height;
+    this.collisionHitbox = normalizeHitbox(collisionHitbox, { width, height });
     this.speed = Math.max(0, speed);
     this.direction = direction < 0 ? -1 : 1;
     this.initialDirection = this.direction;

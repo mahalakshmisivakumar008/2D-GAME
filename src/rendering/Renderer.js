@@ -1,3 +1,5 @@
+import { getAabb } from "../game/collision.js";
+
 export class Renderer {
   constructor(canvas, assets) {
     this.canvas = canvas;
@@ -130,6 +132,30 @@ export class Renderer {
 
   drawObstacle(obstacle) {
     obstacle.render(this.ctx);
+  }
+
+  drawCollisionDebug(game) {
+    const { ctx } = this;
+    ctx.save();
+    ctx.lineWidth = 2;
+    for (const obstacle of game.obstacleManager.obstacles) {
+      const bounds = getAabb(obstacle);
+      ctx.strokeStyle = "#ffbd72";
+      ctx.strokeRect(bounds.left, bounds.top, bounds.width, bounds.height);
+    }
+
+    const playerBounds = getAabb(game.player);
+    const hasContact = game.player.collisionState.wall
+      || game.player.collisionState.obstacleIds.length > 0;
+    ctx.strokeStyle = hasContact ? "#ff675f" : "#83e3f3";
+    ctx.strokeRect(playerBounds.left, playerBounds.top, playerBounds.width, playerBounds.height);
+    ctx.restore();
+    this.drawText("HITBOX DEBUG  ·  H TO HIDE", 500, 108, {
+      size: 10,
+      color: "#83e3f3",
+      font: "'DM Mono', Consolas, monospace",
+      weight: 500
+    });
   }
 
   drawText(text, x, y, options = {}) {

@@ -1,4 +1,6 @@
-const PLAYER_ROAD_MARGIN = 32;
+import { normalizeHitbox } from "./collision.js";
+
+const PLAYER_ROAD_MARGIN = 8;
 const MAX_TIRE_PARTICLES = 48;
 const MAX_PHYSICS_STEP = 1 / 60;
 
@@ -7,12 +9,22 @@ function approach(current, target, rate, dt) {
 }
 
 export class Car {
-  constructor({ x, y, angle, color, name, isPlayer = false, sprite = null }) {
+  constructor({
+    x,
+    y,
+    angle,
+    color,
+    name,
+    isPlayer = false,
+    sprite = null,
+    collisionHitbox = null
+  }) {
     this.startPose = { x, y, angle };
     this.color = color;
     this.name = name;
     this.isPlayer = isPlayer;
     this.sprite = sprite;
+    this.collisionHitbox = normalizeHitbox(collisionHitbox, { width: 36, height: 18 });
     this.particles = [];
     this.reset();
   }
@@ -28,6 +40,8 @@ export class Car {
     this.turnLean = 0;
     this.engineGlow = 0;
     this.brakeGlow = 0;
+    this.collisionState = { wall: false, obstacleIds: [] };
+    this.collisionEvents = [];
     this.particles.length = 0;
     this.particleTimer = 0;
   }
@@ -98,7 +112,12 @@ export class Car {
     this.velocityY = forwardY * this.speed + lateralY * lateralSpeed;
     const nextX = this.x + this.velocityX * dt;
     const nextY = this.y + this.velocityY * dt;
-    const constrained = track.constrainPoint(nextX, nextY, PLAYER_ROAD_MARGIN);
+    const hitboxMargin = Math.min(this.collisionHitbox.width, this.collisionHitbox.height) / 2;
+    const constrained = track.constrainPoint(
+      nextX,
+      nextY,
+      Math.min(PLAYER_ROAD_MARGIN, hitboxMargin)
+    );
     const hitBoundary = constrained.x !== nextX || constrained.y !== nextY;
     this.x = constrained.x;
     this.y = constrained.y;

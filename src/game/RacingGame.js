@@ -25,6 +25,8 @@ export class RacingGame {
     this.track = null;
     this.menuTrack = new Track(LEVELS[0]);
     this.countdown = 0;
+    this.debugHitboxes = false;
+    this.debugToggleLatched = false;
     this.changeState(GAME_STATES.MENU);
   }
 
@@ -75,6 +77,13 @@ export class RacingGame {
   }
 
   update(dt, input) {
+    if (input.wasPressed("KeyH") && !this.debugToggleLatched) {
+      this.debugHitboxes = !this.debugHitboxes;
+      this.debugToggleLatched = true;
+    }
+    if (!input.wasPressed("KeyH") && !input.isDown("KeyH")) {
+      this.debugToggleLatched = false;
+    }
     if (this.states.currentName !== GAME_STATES.PAUSED) this.elapsed += dt;
     this.states.update(dt, input);
   }
@@ -123,7 +132,7 @@ export class RacingGame {
         this.track.nearestPoint(this.player.x, this.player.y).index / this.track.length
       );
       this.player.update(dt, input, this.track);
-      this.obstacleManager.resolvePlayerCollision(this.player);
+      this.obstacleManager.resolvePlayerCollision(this.player, this.track);
       const playerProgress = this.track.nearestPoint(this.player.x, this.player.y).index;
       const total = this.track.length;
       if (this.previousProgress > total * 0.82 && playerProgress < total * 0.18) {
@@ -198,6 +207,7 @@ export class RacingGame {
     this.obstacleManager?.render(renderer);
     this.rivals.forEach((rival) => renderer.drawCar(rival));
     renderer.drawCar(this.player);
+    if (this.debugHitboxes) renderer.drawCollisionDebug(this);
     renderer.drawHud(this);
 
     if (state === GAME_STATES.PLAYING && this.countdown > 0) {

@@ -3,6 +3,7 @@ export const OBSTACLE_TYPES = {
     sprite: "obstacleRoadBlocker",
     width: 62,
     height: 18,
+    collisionHitbox: { width: 56, height: 14 },
     angleOffset: Math.PI / 2,
     warningDuration: 0.65
   },
@@ -10,6 +11,7 @@ export const OBSTACLE_TYPES = {
     sprite: "obstacleTrafficBarrier",
     width: 58,
     height: 16,
+    collisionHitbox: { width: 52, height: 12 },
     angleOffset: Math.PI / 2,
     warningDuration: 0.65
   },
@@ -17,6 +19,7 @@ export const OBSTACLE_TYPES = {
     sprite: "obstacleSliding",
     width: 24,
     height: 24,
+    collisionHitbox: { width: 20, height: 20 },
     speed: 26,
     movementBounds: { min: -22, max: 22 },
     movementAxis: "lateral",
@@ -26,6 +29,7 @@ export const OBSTACLE_TYPES = {
     sprite: "obstacleRotating",
     width: 58,
     height: 12,
+    collisionHitbox: { width: 54, height: 8 },
     angleOffset: Math.PI / 2,
     rotationSpeed: 1.25,
     warningDuration: 0.9

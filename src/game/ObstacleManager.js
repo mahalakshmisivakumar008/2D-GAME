@@ -4,6 +4,7 @@ import {
   OBSTACLE_MOVEMENT_PATTERNS,
   OBSTACLE_TYPES
 } from "./obstacleConfigs.js";
+import { aabbIntersects, getAabb, getTrackWallContact } from "./collision.js";
 
 function resolveMovementAxis(axis, tangent, normal) {
   if (axis === "horizontal") return { x: 1, y: 0 };
@@ -40,6 +41,7 @@ export class ObstacleManager {
     this.nextId = 1;
     this.timeScale = 1;
     this.patternClocks = new Map();
+    this.previousObstacleContacts = new Set();
 
     (config.layout || []).forEach((definition) => {
       if (this.activeCount < this.maxActive) this.spawn(definition);
@@ -113,7 +115,8 @@ export class ObstacleManager {
       syncGroup: settings.syncGroup ?? null,
       warningDuration: settings.warningDuration ?? type.warningDuration ?? 0,
       offset,
-      rotationDirection: settings.rotationDirection ?? settings.direction ?? 1
+      rotationDirection: settings.rotationDirection ?? settings.direction ?? 1,
+      collisionHitbox: settings.collisionHitbox ?? type.collisionHitbox
     });
     this.nextId += 1;
     this.obstacles.push(obstacle);
@@ -193,31 +196,53 @@ export class ObstacleManager {
     return this.spawn(definition, playerProgress + lead);
   }
 
-  resolvePlayerCollision(car) {
-    const radius = car.collisionRadius || 12;
+  resolvePlayerCollision(car, track = this.track) {
+    const playerBounds = getAabb(car);
+    const contacts = [];
+    const currentObstacleContacts = new Set();
+
     for (const obstacle of this.obstacles) {
       if (!obstacle.active) continue;
-
-      const dx = car.x - obstacle.x;
-      const dy = car.y - obstacle.y;
-      const cos = Math.cos(obstacle.angle);
-      const sin = Math.sin(obstacle.angle);
-      const localX = dx * cos + dy * sin;
-      const localY = -dx * sin + dy * cos;
-      const nearestX = Math.max(-obstacle.width / 2, Math.min(localX, obstacle.width / 2));
-      const nearestY = Math.max(-obstacle.height / 2, Math.min(localY, obstacle.height / 2));
-      const collisionX = localX - nearestX;
-      const collisionY = localY - nearestY;
-
-      if (collisionX * collisionX + collisionY * collisionY > radius * radius) continue;
+      if (!aabbIntersects(playerBounds, getAabb(obstacle))) continue;
+      currentObstacleContacts.add(obstacle.id);
+      contacts.push(obstacle);
       obstacle.deactivate();
-      car.speed *= 0.28;
-      car.velocityX *= 0.28;
-      car.velocityY *= 0.28;
-      car.brakeGlow = 1;
-      return obstacle;
     }
-    return null;
+
+    const previousState = car.collisionState || { wall: false, obstacleIds: [] };
+    const wallContact = getTrackWallContact(car, car.collisionHitbox, track);
+    const wallEntered = Boolean(wallContact) && !previousState.wall;
+    const newObstacleContacts = contacts.filter(
+      (obstacle) => !this.previousObstacleContacts.has(obstacle.id)
+    );
+    car.collisionState = {
+      wall: Boolean(wallContact),
+      obstacleIds: [...currentObstacleContacts]
+    };
+    car.collisionEvents = [
+      ...newObstacleContacts.map((obstacle) => ({ type: "obstacle", obstacleId: obstacle.id })),
+      ...(wallEntered ? [{ type: "wall" }] : [])
+    ];
+    this.previousObstacleContacts = currentObstacleContacts;
+
+    if (newObstacleContacts.length > 0 || wallEntered) {
+      const impactScale = newObstacleContacts.length > 0 ? 0.28 : 0.5;
+      car.speed *= impactScale;
+      car.velocityX *= impactScale;
+      car.velocityY *= impactScale;
+      car.brakeGlow = 1;
+    }
+
+    if (wallContact) {
+      const outwardSpeed = car.velocityX * wallContact.radialX
+        + car.velocityY * wallContact.radialY;
+      if (outwardSpeed > 0) {
+        car.velocityX -= wallContact.radialX * outwardSpeed;
+        car.velocityY -= wallContact.radialY * outwardSpeed;
+      }
+    }
+
+    return car.collisionEvents;
   }
 
   render(renderer) {
