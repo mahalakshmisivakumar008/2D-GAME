@@ -2,6 +2,7 @@ import { normalizeHitbox } from "./collision.js";
 
 const PLAYER_ROAD_MARGIN = 8;
 const MAX_TIRE_PARTICLES = 48;
+const MAX_COLLISION_PARTICLES = 48;
 const MAX_PHYSICS_STEP = 1 / 60;
 
 function approach(current, target, rate, dt) {
@@ -42,11 +43,17 @@ export class Car {
     this.brakeGlow = 0;
     this.collisionState = { wall: false, obstacleIds: [] };
     this.collisionEvents = [];
+    this.collisionParticles = [];
+    this.collisionAnimationTime = 0;
+    this.collisionAnimationOrigin = { x: this.x, y: this.y };
+    this.invulnerable = false;
+    this.invulnerabilityTime = 0;
     this.particles.length = 0;
     this.particleTimer = 0;
   }
 
   update(dt, input, track, rivalSpeed = 0) {
+    this.updateCollisionEffects(dt);
     if (!this.isPlayer) {
       this.speed = rivalSpeed;
       const road = track.nearestPoint(this.x, this.y);
@@ -188,11 +195,58 @@ export class Car {
     }
   }
 
+  triggerCollisionAnimation() {
+    this.collisionAnimationTime = 0.42;
+    this.collisionAnimationOrigin = { x: this.x, y: this.y };
+    for (
+      let index = 0;
+      index < 18 && this.collisionParticles.length < MAX_COLLISION_PARTICLES;
+      index += 1
+    ) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 55 + Math.random() * 105;
+      const life = 0.24 + Math.random() * 0.22;
+      this.collisionParticles.push({
+        x: this.x,
+        y: this.y,
+        velocityX: Math.cos(angle) * speed,
+        velocityY: Math.sin(angle) * speed,
+        life,
+        maxLife: life,
+        size: 2 + Math.random() * 2,
+        color: index % 3 === 0 ? "#fff3a1" : "#ff765f"
+      });
+    }
+  }
+
+  updateCollisionEffects(dt) {
+    this.collisionAnimationTime = Math.max(0, this.collisionAnimationTime - dt);
+    for (let index = this.collisionParticles.length - 1; index >= 0; index -= 1) {
+      const particle = this.collisionParticles[index];
+      particle.life -= dt;
+      if (particle.life <= 0) {
+        this.collisionParticles.splice(index, 1);
+        continue;
+      }
+      particle.x += particle.velocityX * dt;
+      particle.y += particle.velocityY * dt;
+      particle.velocityX *= Math.exp(-2.2 * dt);
+      particle.velocityY *= Math.exp(-2.2 * dt);
+    }
+  }
+
   render(ctx) {
     ctx.save();
     for (const particle of this.particles) {
       ctx.globalAlpha = Math.max(0, particle.life / particle.maxLife) * 0.28;
       ctx.fillStyle = "#d9e0d7";
+      ctx.beginPath();
+      ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (const particle of this.collisionParticles) {
+      ctx.globalAlpha = Math.max(0, particle.life / particle.maxLife);
+      ctx.fillStyle = particle.color;
       ctx.beginPath();
       ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
       ctx.fill();
@@ -228,6 +282,9 @@ export class Car {
     ctx.fillRect(-4, -2, 8, 4);
     ctx.restore();
 
+    if (this.invulnerable && Math.floor(this.invulnerabilityTime * 18) % 2 === 0) {
+      ctx.globalAlpha = 0.42;
+    }
     if (this.sprite) {
       ctx.drawImage(this.sprite, -24, -12, 48, 24);
     } else {
@@ -258,5 +315,23 @@ export class Car {
       ctx.restore();
     }
     ctx.restore();
+
+    if (this.collisionAnimationTime > 0) {
+      const progress = 1 - this.collisionAnimationTime / 0.42;
+      ctx.save();
+      ctx.globalAlpha = 1 - progress;
+      ctx.strokeStyle = "#ffb36b";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(
+        this.collisionAnimationOrigin.x,
+        this.collisionAnimationOrigin.y,
+        13 + progress * 24,
+        0,
+        Math.PI * 2
+      );
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 }

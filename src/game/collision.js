@@ -48,10 +48,20 @@ export function getTrackWallContact(entity, hitbox, track) {
   const centerX = (bounds.left + bounds.right) / 2;
   const centerY = (bounds.top + bounds.bottom) / 2;
   const nearest = track.nearestPoint(centerX, centerY);
-  if (nearest.distance === 0) return null;
 
-  const radialX = (centerX - nearest.point.x) / nearest.distance;
-  const radialY = (centerY - nearest.point.y) / nearest.distance;
+  let radialX;
+  let radialY;
+  if (nearest.distance > 0) {
+    radialX = (centerX - nearest.point.x) / nearest.distance;
+    radialY = (centerY - nearest.point.y) / nearest.distance;
+  } else {
+    const tangentX = nearest.next.x - nearest.previous.x;
+    const tangentY = nearest.next.y - nearest.previous.y;
+    const tangentLength = Math.hypot(tangentX, tangentY);
+    if (tangentLength === 0) return null;
+    radialX = -tangentY / tangentLength;
+    radialY = tangentX / tangentLength;
+  }
   const extent = Math.abs(radialX) * bounds.width / 2
     + Math.abs(radialY) * bounds.height / 2;
 

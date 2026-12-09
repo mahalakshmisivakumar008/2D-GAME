@@ -146,7 +146,8 @@ export class Renderer {
 
     const playerBounds = getAabb(game.player);
     const hasContact = game.player.collisionState.wall
-      || game.player.collisionState.obstacleIds.length > 0;
+      || game.player.collisionState.obstacleIds.length > 0
+      || game.player.collisionEvents.length > 0;
     ctx.strokeStyle = hasContact ? "#ff675f" : "#83e3f3";
     ctx.strokeRect(playerBounds.left, playerBounds.top, playerBounds.width, playerBounds.height);
     ctx.restore();
@@ -189,6 +190,7 @@ export class Renderer {
   drawHud(game) {
     const { ctx } = this;
     const level = game.level;
+    const damage = game.damageManager;
     this.drawPanel(22, 20, 214, 72, 0.86);
     this.drawText(level.name.toUpperCase(), 38, 39, {
       size: 15,
@@ -202,18 +204,57 @@ export class Renderer {
       font: "'DM Mono', Consolas, monospace",
       weight: 400
     });
+    const healthRatio = damage.health / damage.maxHealth;
+    const healthColor = healthRatio > 0.5
+      ? "#d3fb64"
+      : healthRatio > 0.25
+        ? "#ffbd72"
+        : "#ff675f";
+    this.drawText("HP", 38, 81, {
+      size: 8,
+      align: "left",
+      color: healthColor,
+      font: "'DM Mono', Consolas, monospace",
+      weight: 500
+    });
+    ctx.save();
+    ctx.fillStyle = "rgba(255,255,255,0.12)";
+    ctx.fillRect(62, 77, 104, 8);
+    ctx.fillStyle = healthColor;
+    ctx.fillRect(62, 77, 104 * healthRatio, 8);
+    if (damage.invulnerable) {
+      ctx.strokeStyle = "#f0f3e8";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(61.5, 76.5, 105, 9);
+    }
+    ctx.restore();
+    const healthLabel = damage.invulnerable
+      ? `SAFE ${damage.invulnerabilityRemaining.toFixed(1)}S`
+      : `${Math.ceil(damage.health)}%`;
+    this.drawText(healthLabel, 220, 81, {
+      size: 8,
+      align: "right",
+      color: healthColor,
+      font: "'DM Mono', Consolas, monospace",
+      weight: 500
+    });
 
     this.drawPanel(391, 20, 218, 72, 0.86);
     this.drawText(`LAP ${Math.min(game.lap, level.laps)} / ${level.laps}`, 500, 42, {
       size: 19,
       color: "#f0f3e8"
     });
-    this.drawText(`POSITION  ${game.positionText()}`, 500, 68, {
-      size: 11,
-      color: "#b8c2b9",
-      font: "'DM Mono', Consolas, monospace",
-      weight: 400
-    });
+    this.drawText(
+      `POSITION  ${game.positionText()}  ·  HITS ${game.damageManager.collisionCount}`,
+      500,
+      68,
+      {
+        size: 11,
+        color: "#b8c2b9",
+        font: "'DM Mono', Consolas, monospace",
+        weight: 400
+      }
+    );
 
     this.drawPanel(764, 20, 214, 72, 0.86);
     this.drawText(`${Math.round(Math.abs(game.player.speed) * 0.62)}`, 805, 48, {

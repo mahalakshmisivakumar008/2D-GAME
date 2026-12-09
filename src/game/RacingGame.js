@@ -1,9 +1,11 @@
 import { GAME_STATES, StateManager } from "../core/StateManager.js";
 import { Car } from "./Car.js";
+import { DamageManager } from "./DamageManager.js";
 import { LEVELS } from "./levels.js";
 import { ObstacleManager } from "./ObstacleManager.js";
 import { TimeFreeze } from "./TimeFreeze.js";
 import { Track } from "./track.js";
+import { aabbIntersects, getAabb, getTrackWallContact } from "./collision.js";
 
 const PLAYER_COLOR = "#d3fb64";
 const RIVAL_COLORS = ["#ff715e", "#6fd5f3", "#e7a4ff"];
@@ -22,7 +24,12 @@ export class RacingGame {
     this.rivals = [];
     this.obstacleManager = null;
     this.timeFreeze = null;
+    this.damageManager = null;
     this.track = null;
+    this.safePlayerPose = null;
+    this.gameOverReason = null;
+    this.screenShakeRemaining = 0;
+    this.screenShakeDuration = 0.32;
     this.menuTrack = new Track(LEVELS[0]);
     this.countdown = 0;
     this.debugHitboxes = false;
@@ -47,6 +54,7 @@ export class RacingGame {
     this.menuTrack = this.track;
     this.obstacleManager = new ObstacleManager(this.track, this.level.obstacles, this.assets);
     this.timeFreeze = new TimeFreeze();
+    this.damageManager = new DamageManager();
     this.player = new Car({
       x: 290,
       y: 435,
@@ -56,6 +64,9 @@ export class RacingGame {
       isPlayer: true,
       sprite: this.assets?.image("playerCar") || null
     });
+    this.safePlayerPose = { x: this.player.x, y: this.player.y, angle: this.player.angle };
+    this.gameOverReason = null;
+    this.screenShakeRemaining = 0;
     this.rivals = RIVAL_COLORS.map((color, index) => {
       const trackIndex = (this.track.length - 9 - index * 10) % this.track.length;
       const point = this.track.points[trackIndex];
@@ -77,6 +88,7 @@ export class RacingGame {
   }
 
   update(dt, input) {
+    this.screenShakeRemaining = Math.max(0, this.screenShakeRemaining - dt);
     if (input.wasPressed("KeyH") && !this.debugToggleLatched) {
       this.debugHitboxes = !this.debugHitboxes;
       this.debugToggleLatched = true;
@@ -124,7 +136,10 @@ export class RacingGame {
         return;
       }
 
+      this.damageManager.update(dt);
       this.timeFreeze.update(dt, input);
+      this.player.invulnerable = this.damageManager.invulnerable;
+      this.player.invulnerabilityTime = this.damageManager.invulnerabilityRemaining;
       this.obstacleManager.setTimeScale(this.timeFreeze.active ? 0 : 1);
       this.raceElapsed += dt;
       this.obstacleManager.update(
@@ -133,6 +148,24 @@ export class RacingGame {
       );
       this.player.update(dt, input, this.track);
       this.obstacleManager.resolvePlayerCollision(this.player, this.track);
+      const obstacleHits = this.player.collisionEvents
+        .filter((event) => event.type === "obstacle").length;
+      if (obstacleHits > 0) {
+        this.player.triggerCollisionAnimation();
+        this.screenShakeRemaining = this.screenShakeDuration;
+        const damage = this.damageManager.registerCollision(obstacleHits);
+        this.player.invulnerable = this.damageManager.invulnerable;
+        this.player.invulnerabilityTime = this.damageManager.invulnerabilityRemaining;
+        this.repositionPlayerSafely();
+        if (damage.gameOver) {
+          this.gameOverReason = "damage";
+          this.changeState(GAME_STATES.GAME_OVER);
+          return;
+        }
+      } else {
+        this.captureSafePlayerPose();
+      }
+
       const playerProgress = this.track.nearestPoint(this.player.x, this.player.y).index;
       const total = this.track.length;
       if (this.previousProgress > total * 0.82 && playerProgress < total * 0.18) {
@@ -149,7 +182,10 @@ export class RacingGame {
         rival.update(dt, input, this.track, speed * this.level.rivalPace);
       });
 
-      if (this.raceElapsed > 120) this.changeState(GAME_STATES.GAME_OVER);
+      if (this.raceElapsed > 120) {
+        this.gameOverReason = "time";
+        this.changeState(GAME_STATES.GAME_OVER);
+      }
       return;
     }
 
@@ -190,7 +226,64 @@ export class RacingGame {
   resetPlayer() {
     if (!this.player || !this.track) return;
     this.player.reset();
+    this.safePlayerPose = { x: this.player.x, y: this.player.y, angle: this.player.angle };
     this.previousProgress = this.track.nearestPoint(this.player.x, this.player.y).index;
+  }
+
+  isSafePlayerPose(pose) {
+    const candidate = {
+      x: pose.x,
+      y: pose.y,
+      angle: pose.angle,
+      collisionHitbox: this.player.collisionHitbox
+    };
+    if (getTrackWallContact(candidate, candidate.collisionHitbox, this.track)) return false;
+    const bounds = getAabb(candidate);
+    return this.obstacleManager.obstacles.every(
+      (obstacle) => !obstacle.active || !aabbIntersects(bounds, getAabb(obstacle))
+    );
+  }
+
+  captureSafePlayerPose() {
+    if (this.player.collisionState.wall || this.player.collisionState.obstacleIds.length > 0) return;
+    this.safePlayerPose = { x: this.player.x, y: this.player.y, angle: this.player.angle };
+  }
+
+  repositionPlayerSafely() {
+    let safePose = this.safePlayerPose && this.isSafePlayerPose(this.safePlayerPose)
+      ? { ...this.safePlayerPose }
+      : null;
+
+    if (!safePose) {
+      const nearestIndex = this.track.nearestPoint(this.player.x, this.player.y).index;
+      for (let distance = 0; distance < this.track.length && !safePose; distance += 1) {
+        const offsets = distance === 0 ? [0] : [-distance, distance];
+        for (const offset of offsets) {
+          const index = (nearestIndex + offset + this.track.length) % this.track.length;
+          const point = this.track.points[index];
+          const next = this.track.points[(index + 1) % this.track.length];
+          const pose = {
+            x: point.x,
+            y: point.y,
+            angle: Math.atan2(next.y - point.y, next.x - point.x)
+          };
+          if (this.isSafePlayerPose(pose)) {
+            safePose = pose;
+            break;
+          }
+        }
+      }
+    }
+
+    if (!safePose) return;
+    this.player.x = safePose.x;
+    this.player.y = safePose.y;
+    this.player.angle = safePose.angle;
+    this.player.speed = 0;
+    this.player.velocityX = 0;
+    this.player.velocityY = 0;
+    this.player.collisionState = { wall: false, obstacleIds: [] };
+    this.safePlayerPose = { ...safePose };
   }
 
   render(renderer) {
@@ -203,11 +296,18 @@ export class RacingGame {
       return;
     }
 
+    const { ctx } = renderer;
+    ctx.save();
+    if (this.screenShakeRemaining > 0) {
+      const shake = 8 * this.screenShakeRemaining / this.screenShakeDuration;
+      ctx.translate((Math.random() * 2 - 1) * shake, (Math.random() * 2 - 1) * shake);
+    }
     renderer.drawTrack(this.track, this.elapsed);
     this.obstacleManager?.render(renderer);
     this.rivals.forEach((rival) => renderer.drawCar(rival));
     renderer.drawCar(this.player);
     if (this.debugHitboxes) renderer.drawCollisionDebug(this);
+    ctx.restore();
     renderer.drawHud(this);
 
     if (state === GAME_STATES.PLAYING && this.countdown > 0) {
@@ -224,7 +324,10 @@ export class RacingGame {
       const place = this.positionText();
       this.renderOverlay(renderer, "RACE COMPLETE", `${place} PLACE  ·  ENTER / SPACE  ${this.levelIndex < LEVELS.length - 1 ? "NEXT TRACK" : "MAIN MENU"}  ·  R  REPLAY`);
     }
-    if (state === GAME_STATES.GAME_OVER) this.renderOverlay(renderer, "TIME EXPIRED", "ENTER / R  TRY AGAIN     ·     ESC  TRACK SELECT");
+    if (state === GAME_STATES.GAME_OVER) {
+      const title = this.gameOverReason === "damage" ? "KART WRECKED" : "TIME EXPIRED";
+      this.renderOverlay(renderer, title, "ENTER / R  TRY AGAIN     ·     ESC  TRACK SELECT");
+    }
   }
 
   renderMenu(renderer) {

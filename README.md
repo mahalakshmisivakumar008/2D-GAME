@@ -55,3 +55,8 @@ Press **H** during a race to visualize the hitboxes. Obstacles support
 horizontal, vertical, lateral, alternating, oscillating, path-based, and
 synchronized movement, with warning flashes before moving hazards activate.
 Time Freeze affects obstacle motion and spawning without pausing the race.
+Obstacle impacts reduce kart health, increment the hit counter, trigger
+temporary invulnerability, and use collision sparks, screen shake, and safe
+repositioning. Four unprotected damage events end the race; simultaneous
+obstacle contacts count individually but apply damage once. Health and hit
+totals appear in the HUD.
