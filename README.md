@@ -2,7 +2,8 @@
 
 A self-contained, single-screen HTML5 Canvas racing game with four playable tracks,
 each with its own course shape, handling, rival pace, and lap count.
-It uses native JavaScript modules and has no build step or external runtime dependencies.
+All game code is consolidated in one JavaScript file, with no build step or
+external runtime dependencies.
 Level 1, Beginner Training Road, is a no-timer practice lap with a guided tutorial,
 two slow-moving obstacles, three health points, and an unlimited Time Freeze ability.
 Its five sequential objectives use track checkpoints to teach driving, observing
@@ -34,7 +35,7 @@ completion time, and achievement status, with a brief victory animation.
 
 ## Run locally
 
-Serve this folder over HTTP (module scripts are not consistently supported from `file://` URLs):
+Serve this folder over HTTP:
 
 ```powershell
 py -m http.server 8000
@@ -59,11 +60,9 @@ Then open `http://localhost:8000` in a modern browser.
 
 ## Project layout
 
+- `game.js` — all game logic, rendering, input, assets, audio, and startup code
 - `index.html`, `style.css` — page shell and responsive canvas layout
-- `src/main.js` — asset loading and application startup
-- `src/core/` — engine loop, keyboard input, asset loader, and state manager
-- `src/rendering/` — canvas drawing and HUD
-- `src/game/` — car physics, track geometry, race states, and level definitions
+- `assets/` — player and obstacle sprites
 
 The engine uses a capped 60 Hz fixed-step update inside `requestAnimationFrame`,
 then renders once per frame. Static track artwork is cached per track; animated
@@ -89,7 +88,7 @@ Time Freeze affects obstacle motion and spawning without pausing the race.
 Collect glowing ice cores on each track to refill charges, up to three.
 Activation, countdown, and expiration use blue obstacle glows, ice particles,
 screen ripples, and synthesized sound cues. Charge and cooldown values are
-configurable in `src/game/TimeFreeze.js`; Beginner Training Road instead has an
+configurable in `game.js`; Beginner Training Road instead has an
 unlimited-use freeze with its own cooldown.
 Obstacle impacts reduce kart health, increment the hit counter, trigger
 temporary invulnerability, and use collision sparks, screen shake, and safe
