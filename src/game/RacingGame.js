@@ -7,7 +7,8 @@ const PLAYER_COLOR = "#d3fb64";
 const RIVAL_COLORS = ["#ff715e", "#6fd5f3", "#e7a4ff"];
 
 export class RacingGame {
-  constructor() {
+  constructor(assets = null) {
+    this.assets = assets;
     this.states = new StateManager();
     this.levelIndex = 0;
     this.menuIndex = 0;
@@ -44,7 +45,8 @@ export class RacingGame {
       angle: 0,
       color: PLAYER_COLOR,
       name: "YOU",
-      isPlayer: true
+      isPlayer: true,
+      sprite: this.assets?.image("playerCar") || null
     });
     this.rivals = RIVAL_COLORS.map((color, index) => {
       const trackIndex = (this.track.length - 9 - index * 10) % this.track.length;
@@ -96,6 +98,10 @@ export class RacingGame {
       }
       if (input.wasPressed("KeyR")) {
         this.startRace(this.levelIndex);
+        return;
+      }
+      if (input.wasPressed("Backspace")) {
+        this.resetPlayer();
         return;
       }
       if (this.countdown > 0) {
@@ -157,6 +163,12 @@ export class RacingGame {
     }).length;
     const position = Math.min(4, ahead + 1);
     return `${position}${["ST", "ND", "RD", "TH"][position - 1]}`;
+  }
+
+  resetPlayer() {
+    if (!this.player || !this.track) return;
+    this.player.reset();
+    this.previousProgress = this.track.nearestPoint(this.player.x, this.player.y).index;
   }
 
   render(renderer) {

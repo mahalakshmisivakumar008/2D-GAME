@@ -3,6 +3,7 @@ const PREVENT_DEFAULT_KEYS = new Set([
   "ArrowDown",
   "ArrowLeft",
   "ArrowRight",
+  "Backspace",
   "Space"
 ]);
 

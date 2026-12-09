@@ -1,12 +1,24 @@
+const PLAYER_ROAD_MARGIN = 32;
+
 export class Car {
-  constructor({ x, y, angle, color, name, isPlayer = false }) {
+  constructor({ x, y, angle, color, name, isPlayer = false, sprite = null }) {
     this.x = x;
     this.y = y;
     this.angle = angle;
+    this.startPose = { x, y, angle };
     this.speed = 0;
     this.color = color;
     this.name = name;
     this.isPlayer = isPlayer;
+    this.sprite = sprite;
+    this.steerVisual = 0;
+  }
+
+  reset() {
+    this.x = this.startPose.x;
+    this.y = this.startPose.y;
+    this.angle = this.startPose.angle;
+    this.speed = 0;
     this.steerVisual = 0;
   }
 
@@ -48,6 +60,9 @@ export class Car {
 
     this.x += Math.cos(this.angle) * this.speed * dt;
     this.y += Math.sin(this.angle) * this.speed * dt;
+    const constrained = track.constrainPoint(this.x, this.y, PLAYER_ROAD_MARGIN);
+    this.x = constrained.x;
+    this.y = constrained.y;
     this.steerVisual += (steering - this.steerVisual) * Math.min(dt * 9, 1);
   }
 
@@ -56,26 +71,39 @@ export class Car {
     ctx.translate(this.x, this.y);
     ctx.rotate(this.angle);
     ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
-    ctx.fillRect(-15, -7, 34, 20);
+    ctx.fillRect(-21, -9, 42, 22);
     ctx.fillStyle = "#12191a";
-    ctx.fillRect(-11, -11, 8, 4);
-    ctx.fillRect(6, -11, 8, 4);
-    ctx.fillRect(-11, 7, 8, 4);
-    ctx.fillRect(6, 7, 8, 4);
-    ctx.fillStyle = this.color;
-    ctx.beginPath();
-    ctx.roundRect(-16, -8, 32, 16, 5);
-    ctx.fill();
-    ctx.fillStyle = "rgba(10, 23, 28, 0.82)";
-    ctx.beginPath();
-    ctx.roundRect(-4, -6, 11, 12, 3);
-    ctx.fill();
-    ctx.fillStyle = "#f3f5e9";
-    ctx.fillRect(10, -6, 4, 3);
-    ctx.fillRect(10, 3, 4, 3);
-    ctx.fillStyle = "#ff675f";
-    ctx.fillRect(-15, -6, 3, 3);
-    ctx.fillRect(-15, 3, 3, 3);
+    ctx.fillRect(-15, -11, 8, 4);
+    ctx.fillRect(-15, 7, 8, 4);
+    ctx.save();
+    ctx.translate(13, -9);
+    ctx.rotate(this.steerVisual * 0.35);
+    ctx.fillRect(-4, -2, 8, 4);
+    ctx.restore();
+    ctx.save();
+    ctx.translate(13, 9);
+    ctx.rotate(this.steerVisual * 0.35);
+    ctx.fillRect(-4, -2, 8, 4);
+    ctx.restore();
+
+    if (this.sprite) {
+      ctx.drawImage(this.sprite, -24, -12, 48, 24);
+    } else {
+      ctx.fillStyle = this.color;
+      ctx.beginPath();
+      ctx.roundRect(-20, -9, 40, 18, 5);
+      ctx.fill();
+      ctx.fillStyle = "rgba(10, 23, 28, 0.82)";
+      ctx.beginPath();
+      ctx.roundRect(-5, -7, 13, 14, 3);
+      ctx.fill();
+      ctx.fillStyle = "#f3f5e9";
+      ctx.fillRect(15, -6, 3, 3);
+      ctx.fillRect(15, 3, 3, 3);
+      ctx.fillStyle = "#ff675f";
+      ctx.fillRect(-19, -6, 3, 3);
+      ctx.fillRect(-19, 3, 3, 3);
+    }
     ctx.restore();
   }
 }

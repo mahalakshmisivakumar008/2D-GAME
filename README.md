@@ -18,6 +18,7 @@ Then open `http://localhost:8000` in a modern browser.
 
 - **Arrow keys / WASD:** accelerate, brake, and steer
 - **Space:** handbrake
+- **Backspace:** reset your car to the start line
 - **Escape / P:** pause or resume
 - **R:** restart the current race
 - **Q:** return to track selection while paused
@@ -37,3 +38,6 @@ The engine uses a capped 60 Hz fixed-step update inside `requestAnimationFrame`,
 then renders once per frame. Static track artwork is cached per track; animated
 road markings and car/HUD layers are drawn separately. The game states are
 `MENU`, `PLAYING`, `PAUSED`, `GAME_OVER`, and `LEVEL_COMPLETE`.
+
+The player car sprite is loaded from `assets/player-car.svg`. Player movement
+is constrained to the road with clearance for the vehicle body.

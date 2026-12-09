@@ -208,20 +208,26 @@ export class Renderer {
 
     this.drawPanel(22, 525, 956, 42, 0.78);
     this.drawText("WASD / ARROWS", 42, 546, {
-      size: 10,
+      size: 9,
       align: "left",
       color: "#d6dfd5",
       font: "'DM Mono', Consolas, monospace",
       weight: 400
     });
     this.drawText("SPACE  HANDBRAKE", 500, 546, {
-      size: 10,
+      size: 9,
+      color: "#d6dfd5",
+      font: "'DM Mono', Consolas, monospace",
+      weight: 400
+    });
+    this.drawText("BACKSPACE  RESET CAR", 760, 546, {
+      size: 9,
       color: "#d6dfd5",
       font: "'DM Mono', Consolas, monospace",
       weight: 400
     });
     this.drawText("ESC  PAUSE", 958, 546, {
-      size: 10,
+      size: 9,
       align: "right",
       color: "#d6dfd5",
       font: "'DM Mono', Consolas, monospace",

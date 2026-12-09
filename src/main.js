@@ -8,8 +8,10 @@ async function main() {
     throw new Error("The game canvas element #game-canvas was not found.");
   }
 
-  const assets = await new AssetLoader().load();
-  const game = new RacingGame();
+  const assets = await new AssetLoader().load({
+    playerCar: "./assets/player-car.svg"
+  });
+  const game = new RacingGame(assets);
   const engine = new Engine(canvas, game, assets);
   engine.start();
 }

@@ -62,4 +62,18 @@ export class Track {
       previous: this.points[(nearestIndex + this.length - 1) % this.length]
     };
   }
+
+  constrainPoint(x, y, edgeMargin = 0) {
+    const nearest = this.nearestPoint(x, y);
+    const maxDistance = Math.max(0, this.width / 2 - edgeMargin);
+    if (nearest.distance <= maxDistance || nearest.distance === 0) {
+      return { x, y };
+    }
+
+    const scale = maxDistance / nearest.distance;
+    return {
+      x: nearest.point.x + (x - nearest.point.x) * scale,
+      y: nearest.point.y + (y - nearest.point.y) * scale
+    };
+  }
 }
