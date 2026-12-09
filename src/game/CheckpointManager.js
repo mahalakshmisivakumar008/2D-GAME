@@ -1,16 +1,4 @@
-function normalizeProgress(progress) {
-  return ((progress % 1) + 1) % 1;
-}
-
-function crossedProgress(previous, current, checkpoint) {
-  const from = normalizeProgress(previous);
-  const to = normalizeProgress(current);
-  const target = normalizeProgress(checkpoint);
-  if (from === to) return false;
-  return from < to
-    ? target > from && target <= to
-    : target > from || target <= to;
-}
+import { crossedProgress } from "./trackProgress.js";
 
 export class CheckpointManager {
   constructor(definitions = []) {

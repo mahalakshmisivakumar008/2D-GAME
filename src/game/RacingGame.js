@@ -11,6 +11,7 @@ import { aabbIntersects, getAabb, getTrackWallContact } from "./collision.js";
 import { SoundEffects } from "../audio/SoundEffects.js";
 import { CheckpointManager } from "./CheckpointManager.js";
 import { ProgressManager } from "./ProgressManager.js";
+import { crossedProgress } from "./trackProgress.js";
 
 const PLAYER_COLOR = "#d3fb64";
 const RIVAL_COLORS = ["#ff715e", "#6fd5f3", "#e7a4ff"];
@@ -18,13 +19,6 @@ const TRAINING_OBSERVATION_DISTANCE = 130;
 const TRAINING_OBSERVATION_DURATION = 0.75;
 const TRAINING_SCORE_PER_HEALTH = 100;
 const TRAINING_COLLISION_PENALTY = 100;
-
-function crossedProgress(previous, current, target) {
-  if (previous === current) return false;
-  return previous < current
-    ? target > previous && target <= current
-    : target > previous || target <= current;
-}
 
 export class RacingGame {
   constructor(assets = null) {
