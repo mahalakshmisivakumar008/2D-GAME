@@ -276,15 +276,17 @@ export class Renderer {
       font: "'DM Mono', Consolas, monospace",
       weight: 400
     });
-    const freezeLabel = game.timeFreeze?.active
-      ? `FREEZE ${game.timeFreeze.remaining.toFixed(1)}S`
-      : game.timeFreeze?.cooldownRemaining > 0
-        ? `T IN ${Math.ceil(game.timeFreeze.cooldownRemaining)}S`
-        : "T FREEZE READY";
+    const freezeLabel = game.timeFreeze.state === "active"
+      ? `FROZEN ${game.timeFreeze.remaining.toFixed(1)}S · ${game.timeFreeze.charges} LEFT`
+      : game.timeFreeze.state === "cooldown"
+        ? `FREEZE CD ${Math.ceil(game.timeFreeze.cooldownRemaining)}S · ${game.timeFreeze.charges} LEFT`
+        : game.timeFreeze.state === "depleted"
+          ? "FREEZE EMPTY"
+          : `SPACE FREEZE ${game.timeFreeze.charges}/${game.timeFreeze.maxCharges}`;
     this.drawText(freezeLabel, 870, 82, {
       size: 7,
       align: "left",
-      color: game.timeFreeze?.active ? level.accent : "#9ca99e",
+      color: game.timeFreeze.state === "active" ? level.accent : "#9ca99e",
       font: "'DM Mono', Consolas, monospace",
       weight: 400
     });
@@ -297,13 +299,13 @@ export class Renderer {
       font: "'DM Mono', Consolas, monospace",
       weight: 400
     });
-    this.drawText("SPACE  HANDBRAKE", 365, 546, {
+    this.drawText("SHIFT  HANDBRAKE", 365, 546, {
       size: 9,
       color: "#d6dfd5",
       font: "'DM Mono', Consolas, monospace",
       weight: 400
     });
-    this.drawText("T  TIME FREEZE", 555, 546, {
+    this.drawText("SPACE  TIME FREEZE", 555, 546, {
       size: 9,
       color: "#d6dfd5",
       font: "'DM Mono', Consolas, monospace",

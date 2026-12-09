@@ -83,7 +83,7 @@ export class Car {
     const brake = input.isDown("ArrowDown", "KeyS");
     const left = input.isDown("ArrowLeft", "KeyA");
     const right = input.isDown("ArrowRight", "KeyD");
-    const handbrake = input.isDown("Space");
+    const handbrake = input.isDown("ShiftLeft", "ShiftRight");
     const steering = Number(right) - Number(left);
     const road = track.nearestPoint(this.x, this.y);
     const onRoad = road.distance <= track.width * 0.5;

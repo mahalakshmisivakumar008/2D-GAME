@@ -3,7 +3,7 @@ import { Car } from "./Car.js";
 import { DamageManager } from "./DamageManager.js";
 import { LEVELS } from "./levels.js";
 import { ObstacleManager } from "./ObstacleManager.js";
-import { TimeFreeze } from "./TimeFreeze.js";
+import { TimeFreeze, TIME_FREEZE_CONFIG } from "./TimeFreeze.js";
 import { Track } from "./track.js";
 import { aabbIntersects, getAabb, getTrackWallContact } from "./collision.js";
 
@@ -53,7 +53,7 @@ export class RacingGame {
     this.track = new Track(this.level);
     this.menuTrack = this.track;
     this.obstacleManager = new ObstacleManager(this.track, this.level.obstacles, this.assets);
-    this.timeFreeze = new TimeFreeze();
+    this.timeFreeze = new TimeFreeze(TIME_FREEZE_CONFIG);
     this.damageManager = new DamageManager();
     this.player = new Car({
       x: 290,

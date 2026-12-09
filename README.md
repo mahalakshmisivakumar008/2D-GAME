@@ -17,8 +17,8 @@ Then open `http://localhost:8000` in a modern browser.
 ## Controls
 
 - **Arrow keys / WASD:** accelerate, brake, and steer
-- **Space:** handbrake
-- **T:** freeze obstacle movement for 2.5 seconds (10-second cooldown)
+- **Space:** freeze obstacle movement for 2.5 seconds (3 charges, 10-second cooldown)
+- **Shift:** handbrake
 - **H:** toggle collision hitbox debug display
 - **Backspace:** reset your car to the start line
 - **Escape / P:** pause or resume
@@ -26,7 +26,7 @@ Then open `http://localhost:8000` in a modern browser.
 - **Q:** return to track selection while paused
 - **Left / Right:** choose a track in the menu
 - **1–4:** quick-start a track from the menu
-- **Enter / Space:** start, continue to the next track, or restart after time expires
+- **Enter / Space in menus:** start, continue to the next track, or restart after time expires
 
 ## Project layout
 
@@ -60,3 +60,4 @@ temporary invulnerability, and use collision sparks, screen shake, and safe
 repositioning. Four unprotected damage events end the race; simultaneous
 obstacle contacts count individually but apply damage once. Health and hit
 totals appear in the HUD.
+The freeze defaults are configured in `src/game/TimeFreeze.js`.
