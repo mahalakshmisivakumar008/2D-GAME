@@ -3,13 +3,15 @@ export const OBSTACLE_TYPES = {
     sprite: "obstacleRoadBlocker",
     width: 62,
     height: 18,
-    angleOffset: Math.PI / 2
+    angleOffset: Math.PI / 2,
+    warningDuration: 0.65
   },
   trafficBarrier: {
     sprite: "obstacleTrafficBarrier",
     width: 58,
     height: 16,
-    angleOffset: Math.PI / 2
+    angleOffset: Math.PI / 2,
+    warningDuration: 0.65
   },
   slidingObstacle: {
     sprite: "obstacleSliding",
@@ -17,14 +19,56 @@ export const OBSTACLE_TYPES = {
     height: 24,
     speed: 26,
     movementBounds: { min: -22, max: 22 },
-    movementAxis: "lateral"
+    movementAxis: "lateral",
+    warningDuration: 0.9
   },
   rotatingBarrier: {
     sprite: "obstacleRotating",
     width: 58,
     height: 12,
     angleOffset: Math.PI / 2,
-    rotationSpeed: 1.25
+    rotationSpeed: 1.25,
+    warningDuration: 0.9
+  }
+};
+
+export const OBSTACLE_MOVEMENT_PATTERNS = {
+  horizontalSweep: {
+    movementAxis: "horizontal",
+    movementMode: "oscillate",
+    movementBounds: { min: -26, max: 26 },
+    movementInterval: 3.2,
+    speed: 34
+  },
+  verticalSweep: {
+    movementAxis: "vertical",
+    movementMode: "oscillate",
+    movementBounds: { min: -26, max: 26 },
+    movementInterval: 3.2,
+    speed: 34
+  },
+  alternatingSlide: {
+    movementAxis: "lateral",
+    movementMode: "alternate",
+    movementBounds: { min: -22, max: 22 },
+    movementInterval: 1.5,
+    speed: 28
+  },
+  pathSweep: {
+    movementMode: "path",
+    movementInterval: 4.2,
+    movementPath: [
+      { t: 0, x: -18, y: 0 },
+      { t: 0.25, x: 0, y: -16 },
+      { t: 0.5, x: 18, y: 0 },
+      { t: 0.75, x: 0, y: 16 },
+      { t: 1, x: -18, y: 0 }
+    ]
+  },
+  rotatingSweep: {
+    movementMode: "rotate",
+    movementInterval: 1.8,
+    rotationSpeed: 2.1
   }
 };
 

@@ -18,6 +18,7 @@ Then open `http://localhost:8000` in a modern browser.
 
 - **Arrow keys / WASD:** accelerate, brake, and steer
 - **Space:** handbrake
+- **T:** freeze obstacle movement for 2.5 seconds (10-second cooldown)
 - **Backspace:** reset your car to the start line
 - **Escape / P:** pause or resume
 - **R:** restart the current race
@@ -46,4 +47,7 @@ steering animation, brake lights, and tire smoke under hard braking or sliding.
 
 Each track has its own obstacle layout and difficulty profile. Road blockers,
 traffic barriers, sliding hazards, and rotating barriers are loaded from
-`assets/`, managed independently, and removed after collisions.
+`assets/`, managed independently, and removed after collisions. Obstacles support
+horizontal, vertical, lateral, alternating, oscillating, path-based, and
+synchronized movement, with warning flashes before moving hazards activate.
+Time Freeze affects obstacle motion and spawning without pausing the race.

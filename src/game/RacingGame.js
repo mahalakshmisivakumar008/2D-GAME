@@ -2,6 +2,7 @@ import { GAME_STATES, StateManager } from "../core/StateManager.js";
 import { Car } from "./Car.js";
 import { LEVELS } from "./levels.js";
 import { ObstacleManager } from "./ObstacleManager.js";
+import { TimeFreeze } from "./TimeFreeze.js";
 import { Track } from "./track.js";
 
 const PLAYER_COLOR = "#d3fb64";
@@ -20,6 +21,7 @@ export class RacingGame {
     this.player = null;
     this.rivals = [];
     this.obstacleManager = null;
+    this.timeFreeze = null;
     this.track = null;
     this.menuTrack = new Track(LEVELS[0]);
     this.countdown = 0;
@@ -42,6 +44,7 @@ export class RacingGame {
     this.track = new Track(this.level);
     this.menuTrack = this.track;
     this.obstacleManager = new ObstacleManager(this.track, this.level.obstacles, this.assets);
+    this.timeFreeze = new TimeFreeze();
     this.player = new Car({
       x: 290,
       y: 435,
@@ -112,6 +115,8 @@ export class RacingGame {
         return;
       }
 
+      this.timeFreeze.update(dt, input);
+      this.obstacleManager.setTimeScale(this.timeFreeze.active ? 0 : 1);
       this.raceElapsed += dt;
       this.obstacleManager.update(
         dt,

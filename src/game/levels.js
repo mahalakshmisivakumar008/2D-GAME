@@ -14,10 +14,23 @@ export const LEVELS = [
       difficulty: "easy",
       layout: [
         { type: "trafficBarrier", progress: 0.16 },
-        { type: "slidingObstacle", progress: 0.37, laneOffset: -22 },
+        {
+          type: "slidingObstacle",
+          progress: 0.37,
+          pattern: "horizontalSweep",
+          syncGroup: "verdant-sweep"
+        },
+        {
+          type: "slidingObstacle",
+          progress: 0.73,
+          pattern: "verticalSweep",
+          phaseOffset: 1.6,
+          syncGroup: "verdant-sweep"
+        },
         { type: "roadBlocker", progress: 0.61 }
       ],
-      dynamicTypes: ["slidingObstacle", "trafficBarrier"]
+      dynamicTypes: ["slidingObstacle", "trafficBarrier"],
+      dynamicPatterns: ["pathSweep", "rotatingSweep"]
     }
   },
   {
@@ -35,11 +48,23 @@ export const LEVELS = [
       difficulty: "medium",
       layout: [
         { type: "roadBlocker", progress: 0.14 },
-        { type: "slidingObstacle", progress: 0.32, laneOffset: -22 },
+        {
+          type: "slidingObstacle",
+          progress: 0.32,
+          pattern: "pathSweep",
+          syncGroup: "sunset-gates"
+        },
         { type: "trafficBarrier", progress: 0.49 },
-        { type: "rotatingBarrier", progress: 0.7 }
+        {
+          type: "rotatingBarrier",
+          progress: 0.7,
+          pattern: "rotatingSweep",
+          syncGroup: "sunset-gates",
+          phaseOffset: 1.2
+        }
       ],
-      dynamicTypes: ["rotatingBarrier", "slidingObstacle", "trafficBarrier"]
+      dynamicTypes: ["rotatingBarrier", "slidingObstacle", "trafficBarrier"],
+      dynamicPatterns: ["horizontalSweep", "pathSweep"]
     }
   },
   {
@@ -57,12 +82,24 @@ export const LEVELS = [
       difficulty: "hard",
       layout: [
         { type: "trafficBarrier", progress: 0.12 },
-        { type: "slidingObstacle", progress: 0.28, laneOffset: 20 },
+        {
+          type: "slidingObstacle",
+          progress: 0.28,
+          pattern: "alternatingSlide",
+          syncGroup: "frostline-chicane"
+        },
         { type: "roadBlocker", progress: 0.44 },
         { type: "rotatingBarrier", progress: 0.6 },
-        { type: "slidingObstacle", progress: 0.76, laneOffset: -22 }
+        {
+          type: "slidingObstacle",
+          progress: 0.76,
+          pattern: "alternatingSlide",
+          phaseOffset: 0.75,
+          syncGroup: "frostline-chicane"
+        }
       ],
-      dynamicTypes: ["slidingObstacle", "rotatingBarrier", "roadBlocker"]
+      dynamicTypes: ["slidingObstacle", "rotatingBarrier", "roadBlocker"],
+      dynamicPatterns: ["verticalSweep", "pathSweep"]
     }
   },
   {
@@ -80,13 +117,36 @@ export const LEVELS = [
       difficulty: "expert",
       layout: [
         { type: "roadBlocker", progress: 0.12 },
-        { type: "slidingObstacle", progress: 0.26, laneOffset: -22 },
-        { type: "rotatingBarrier", progress: 0.4 },
+        {
+          type: "slidingObstacle",
+          progress: 0.26,
+          pattern: "pathSweep",
+          syncGroup: "metro-wave"
+        },
+        {
+          type: "rotatingBarrier",
+          progress: 0.4,
+          pattern: "rotatingSweep",
+          syncGroup: "metro-wave"
+        },
         { type: "trafficBarrier", progress: 0.55 },
-        { type: "slidingObstacle", progress: 0.69, laneOffset: 22 },
-        { type: "rotatingBarrier", progress: 0.78 }
+        {
+          type: "slidingObstacle",
+          progress: 0.69,
+          pattern: "pathSweep",
+          phaseOffset: 2.1,
+          syncGroup: "metro-wave"
+        },
+        {
+          type: "rotatingBarrier",
+          progress: 0.78,
+          pattern: "rotatingSweep",
+          phaseOffset: 0.9,
+          syncGroup: "metro-wave"
+        }
       ],
-      dynamicTypes: ["rotatingBarrier", "slidingObstacle", "trafficBarrier"]
+      dynamicTypes: ["rotatingBarrier", "slidingObstacle", "trafficBarrier"],
+      dynamicPatterns: ["alternatingSlide", "horizontalSweep", "pathSweep"]
     }
   }
 ];

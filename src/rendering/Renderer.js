@@ -209,6 +209,18 @@ export class Renderer {
       font: "'DM Mono', Consolas, monospace",
       weight: 400
     });
+    const freezeLabel = game.timeFreeze?.active
+      ? `FREEZE ${game.timeFreeze.remaining.toFixed(1)}S`
+      : game.timeFreeze?.cooldownRemaining > 0
+        ? `T IN ${Math.ceil(game.timeFreeze.cooldownRemaining)}S`
+        : "T FREEZE READY";
+    this.drawText(freezeLabel, 870, 82, {
+      size: 7,
+      align: "left",
+      color: game.timeFreeze?.active ? level.accent : "#9ca99e",
+      font: "'DM Mono', Consolas, monospace",
+      weight: 400
+    });
 
     this.drawPanel(22, 525, 956, 42, 0.78);
     this.drawText("WASD / ARROWS", 42, 546, {
@@ -218,13 +230,19 @@ export class Renderer {
       font: "'DM Mono', Consolas, monospace",
       weight: 400
     });
-    this.drawText("SPACE  HANDBRAKE", 500, 546, {
+    this.drawText("SPACE  HANDBRAKE", 365, 546, {
       size: 9,
       color: "#d6dfd5",
       font: "'DM Mono', Consolas, monospace",
       weight: 400
     });
-    this.drawText("BACKSPACE  RESET CAR", 760, 546, {
+    this.drawText("T  TIME FREEZE", 555, 546, {
+      size: 9,
+      color: "#d6dfd5",
+      font: "'DM Mono', Consolas, monospace",
+      weight: 400
+    });
+    this.drawText("BACKSPACE  RESET CAR", 770, 546, {
       size: 9,
       color: "#d6dfd5",
       font: "'DM Mono', Consolas, monospace",
