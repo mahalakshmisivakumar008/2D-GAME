@@ -1,0 +1,123 @@
+@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Mono:wght@400;500&display=swap");
+
+:root {
+  color-scheme: dark;
+  font-family: "DM Mono", Consolas, monospace;
+  background: #101619;
+  color: #eef4ed;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 48%, rgba(35, 54, 51, 0.38), transparent 58%),
+    #101619;
+}
+
+.game-shell {
+  width: min(100vw, 1120px, calc((100vh - 140px) * 1.6667));
+  padding: clamp(12px, 2.8vw, 28px);
+}
+
+.masthead,
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.masthead {
+  margin: 0 auto 13px;
+  width: min(100%, 1000px);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #f0f3e8;
+  font-family: "Barlow Condensed", Impact, sans-serif;
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+}
+
+.brand-mark {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  transform: skew(-10deg);
+  background: #d3fb64;
+  color: #14201b;
+  font-size: 20px;
+}
+
+.brand-accent {
+  color: #d3fb64;
+}
+
+.edition,
+.footer {
+  color: #82918a;
+  font-size: 10px;
+  letter-spacing: 0.13em;
+}
+
+.edition span {
+  padding: 0 7px;
+  color: #d3fb64;
+}
+
+.game-frame {
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid rgba(204, 241, 150, 0.2);
+  background: #18221e;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.42), 0 0 34px rgba(161, 213, 94, 0.07);
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 3;
+  outline: none;
+  touch-action: none;
+}
+
+.footer {
+  width: min(100%, 1000px);
+  margin: 13px auto 0;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.footer i {
+  margin-left: 5px;
+  color: #d3fb64;
+  font-style: normal;
+}
+
+@media (max-width: 560px) {
+  .edition {
+    font-size: 8px;
+  }
+
+  .footer {
+    justify-content: center;
+    font-size: 8px;
+  }
+}

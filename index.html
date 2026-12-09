@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101619">
+    <meta name="description" content="A fast, four-track arcade racing game.">
+    <title>Neon Apex — Arcade Racing</title>
+    <link rel="stylesheet" href="./style.css">
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="masthead">
+        <a class="brand" href="#" aria-label="Neon Apex home">
+          <span class="brand-mark" aria-hidden="true">N</span>
+          <span>NEON<span class="brand-accent">APEX</span></span>
+        </a>
+        <p class="edition">ARCADE RACING <span>·</span> 4 TRACKS</p>
+      </header>
+
+      <section class="game-frame" aria-label="Neon Apex racing game">
+        <canvas id="game-canvas" width="1000" height="600" tabindex="0" aria-label="Racing game. Use arrow keys or WASD to drive.">
+          Your browser does not support HTML5 Canvas. Please use a modern browser to play.
+        </canvas>
+      </section>
+
+      <footer class="footer">
+        <span>ARROW KEYS / WASD <i>DRIVE</i></span>
+        <span>SPACE <i>HANDBRAKE</i></span>
+        <span>ESC <i>PAUSE</i></span>
+      </footer>
+    </main>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,34 @@
+# Neon Apex
+
+A self-contained, single-screen HTML5 Canvas racing game with four playable tracks,
+each with its own course shape, handling, rival pace, and lap count.
+It uses native JavaScript modules and has no build step or external runtime dependencies.
+
+## Run locally
+
+Serve this folder over HTTP (module scripts are not consistently supported from `file://` URLs):
+
+```powershell
+py -m http.server 8000
+```
+
+Then open `http://localhost:8000` in a modern browser.
+
+## Controls
+
+- **Arrow keys / WASD:** accelerate, brake, and steer
+- **Space:** handbrake
+- **Escape / P:** pause or resume
+- **R:** restart the current race
+- **Q:** return to track selection while paused
+- **Left / Right:** choose a track in the menu
+- **1–4:** quick-start a track from the menu
+- **Enter / Space:** start, continue to the next track, or restart after time expires
+
+## Project layout
+
+- `index.html`, `style.css` — page shell and responsive canvas layout
+- `src/main.js` — asset loading and application startup
+- `src/core/` — engine loop, keyboard input, asset loader, and state manager
+- `src/rendering/` — canvas drawing and HUD
+- `src/game/` — car physics, track geometry, race states, and level definitions

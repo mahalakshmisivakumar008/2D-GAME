@@ -1,0 +1,204 @@
+export class Renderer {
+  constructor(canvas, assets) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext("2d");
+    this.assets = assets;
+    this.pixelRatio = 1;
+  }
+
+  setPixelRatio(ratio) {
+    this.pixelRatio = ratio;
+    this.ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  }
+
+  beginFrame() {
+    this.ctx.setTransform(this.pixelRatio, 0, 0, this.pixelRatio, 0, 0);
+    this.ctx.clearRect(0, 0, 1000, 600);
+  }
+
+  drawTrack(track, time = 0) {
+    const { ctx } = this;
+    const level = track.level;
+    ctx.fillStyle = level.sky;
+    ctx.fillRect(0, 0, 1000, 600);
+
+    ctx.save();
+    ctx.fillStyle = level.infield;
+    ctx.fillRect(0, 0, 1000, 600);
+    ctx.globalAlpha = 0.14;
+    for (let i = 0; i < 42; i += 1) {
+      const x = (i * 173 + 39) % 1000;
+      const y = (i * 97 + 24) % 600;
+      ctx.fillStyle = i % 2 ? "#dff9bd" : "#101916";
+      ctx.beginPath();
+      ctx.arc(x, y, 3 + (i % 4) * 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    const drawLoop = (width, color, dash = []) => {
+      ctx.beginPath();
+      ctx.moveTo(...track.segments[0].from);
+      track.segments.forEach((segment) => {
+        ctx.bezierCurveTo(
+          ...segment.control1,
+          ...segment.control2,
+          ...segment.to
+        );
+      });
+      ctx.lineWidth = width;
+      ctx.strokeStyle = color;
+      ctx.setLineDash(dash);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.stroke();
+      ctx.setLineDash([]);
+    };
+
+    drawLoop(track.width + 16, "#dce5d2");
+    drawLoop(track.width, "#343b3c");
+    drawLoop(track.width - 12, level.surface);
+    drawLoop(2, "rgba(255,255,255,0.12)", [13, 15]);
+
+    ctx.save();
+    ctx.lineDashOffset = -(time * 26) % 28;
+    drawLoop(2, "rgba(255,255,255,0.32)", [2, 26]);
+    ctx.restore();
+
+    for (let i = 0; i < 14; i += 1) {
+      const y = 418 + i * 2.5;
+      ctx.fillStyle = i % 2 ? "#f5f2e8" : "#df584f";
+      ctx.fillRect(267 + i * 2.4, y, 3, 12);
+      ctx.fillRect(730 - i * 2.4, y, 3, 12);
+    }
+
+    ctx.save();
+    ctx.translate(270, 435);
+    ctx.rotate(Math.PI / 2);
+    for (let i = 0; i < 8; i += 1) {
+      ctx.fillStyle = i % 2 ? "#19201f" : "#f1f0e5";
+      ctx.fillRect(-5, -42 + i * 11, 10, 11);
+    }
+    ctx.restore();
+
+    this.drawTrackDecor(track);
+  }
+
+  drawTrackDecor(track) {
+    const { ctx } = this;
+    ctx.save();
+    ctx.font = "700 10px 'DM Mono', monospace";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(255,255,255,0.38)";
+    ctx.fillText(track.level.location, 500, 300);
+    ctx.font = "500 9px 'DM Mono', monospace";
+    ctx.fillStyle = "rgba(255,255,255,0.25)";
+    ctx.fillText("NEON APEX   //   RACE CIRCUIT", 500, 318);
+    ctx.restore();
+  }
+
+  drawCar(car) {
+    car.render(this.ctx);
+  }
+
+  drawText(text, x, y, options = {}) {
+    const { ctx } = this;
+    ctx.save();
+    ctx.textAlign = options.align || "center";
+    ctx.textBaseline = options.baseline || "middle";
+    ctx.font = `${options.weight || 700} ${options.size || 20}px ${options.font || "'Barlow Condensed', Impact, sans-serif"}`;
+    ctx.fillStyle = options.color || "#f0f3e8";
+    if (options.shadow) {
+      ctx.shadowColor = options.shadow;
+      ctx.shadowBlur = options.shadowBlur || 12;
+    }
+    ctx.fillText(text, x, y);
+    ctx.restore();
+  }
+
+  drawPanel(x, y, width, height, alpha = 0.9) {
+    const { ctx } = this;
+    ctx.save();
+    ctx.fillStyle = `rgba(15, 22, 23, ${alpha})`;
+    ctx.beginPath();
+    ctx.roundRect(x, y, width, height, 12);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.12)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawHud(game) {
+    const { ctx } = this;
+    const level = game.level;
+    this.drawPanel(22, 20, 214, 72, 0.86);
+    this.drawText(level.name.toUpperCase(), 38, 39, {
+      size: 15,
+      align: "left",
+      color: level.accent
+    });
+    this.drawText(level.location, 38, 63, {
+      size: 10,
+      align: "left",
+      color: "#b8c2b9",
+      font: "'DM Mono', Consolas, monospace",
+      weight: 400
+    });
+
+    this.drawPanel(391, 20, 218, 72, 0.86);
+    this.drawText(`LAP ${Math.min(game.lap, level.laps)} / ${level.laps}`, 500, 42, {
+      size: 19,
+      color: "#f0f3e8"
+    });
+    this.drawText(`POSITION  ${game.positionText()}`, 500, 68, {
+      size: 11,
+      color: "#b8c2b9",
+      font: "'DM Mono', Consolas, monospace",
+      weight: 400
+    });
+
+    this.drawPanel(764, 20, 214, 72, 0.86);
+    this.drawText(`${Math.round(Math.abs(game.player.speed) * 0.62)}`, 805, 48, {
+      size: 31,
+      align: "left",
+      color: level.accent
+    });
+    this.drawText("KM/H", 870, 54, {
+      size: 10,
+      align: "left",
+      color: "#b8c2b9",
+      font: "'DM Mono', Consolas, monospace",
+      weight: 400
+    });
+    this.drawText("RACE SPEED", 870, 72, {
+      size: 8,
+      align: "left",
+      color: "#75837a",
+      font: "'DM Mono', Consolas, monospace",
+      weight: 400
+    });
+
+    this.drawPanel(22, 525, 956, 42, 0.78);
+    this.drawText("WASD / ARROWS", 42, 546, {
+      size: 10,
+      align: "left",
+      color: "#d6dfd5",
+      font: "'DM Mono', Consolas, monospace",
+      weight: 400
+    });
+    this.drawText("SPACE  HANDBRAKE", 500, 546, {
+      size: 10,
+      color: "#d6dfd5",
+      font: "'DM Mono', Consolas, monospace",
+      weight: 400
+    });
+    this.drawText("ESC  PAUSE", 958, 546, {
+      size: 10,
+      align: "right",
+      color: "#d6dfd5",
+      font: "'DM Mono', Consolas, monospace",
+      weight: 400
+    });
+  }
+}

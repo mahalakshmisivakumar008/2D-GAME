@@ -1,0 +1,299 @@
+import { StateManager } from "../core/StateManager.js";
+import { Car } from "./Car.js";
+import { LEVELS } from "./levels.js";
+import { Track } from "./track.js";
+
+const PLAYER_COLOR = "#d3fb64";
+const RIVAL_COLORS = ["#ff715e", "#6fd5f3", "#e7a4ff"];
+
+export class RacingGame {
+  constructor() {
+    this.states = new StateManager();
+    this.levelIndex = 0;
+    this.menuIndex = 0;
+    this.elapsed = 0;
+    this.raceElapsed = 0;
+    this.lap = 1;
+    this.previousProgress = 0;
+    this.player = null;
+    this.rivals = [];
+    this.track = null;
+    this.countdown = 0;
+    this.changeState("menu");
+  }
+
+  get level() {
+    return LEVELS[this.levelIndex];
+  }
+
+  changeState(name) {
+    this.states.change(name, {
+      enter: () => {
+        if (name === "racing") this.countdown = 3;
+      },
+      update: (dt, input) => this.updateState(name, dt, input),
+      render: (renderer) => this.renderState(name, renderer)
+    });
+  }
+
+  startRace(levelIndex = this.levelIndex) {
+    this.levelIndex = levelIndex;
+    this.track = new Track(this.level);
+    this.player = new Car({
+      x: 290,
+      y: 435,
+      angle: 0,
+      color: PLAYER_COLOR,
+      name: "YOU",
+      isPlayer: true
+    });
+    this.rivals = RIVAL_COLORS.map((color, index) => {
+      const trackIndex = (this.track.length - 9 - index * 10) % this.track.length;
+      const point = this.track.points[trackIndex];
+      const next = this.track.points[(trackIndex + 1) % this.track.length];
+      return new Car({
+        x: point.x,
+        y: point.y,
+        angle: Math.atan2(next.y - point.y, next.x - point.x),
+        color,
+        name: `RIVAL ${index + 1}`
+      });
+    });
+    this.elapsed = 0;
+    this.raceElapsed = 0;
+    this.lap = 1;
+    this.previousProgress = this.track.nearestPoint(this.player.x, this.player.y).index;
+    this.changeState("racing");
+  }
+
+  update(dt, input) {
+    this.elapsed += dt;
+    this.states.update(dt, input);
+  }
+
+  updateState(state, dt, input) {
+    if (state === "menu") {
+      if (input.wasPressed("ArrowLeft", "KeyA")) {
+        this.menuIndex = (this.menuIndex + LEVELS.length - 1) % LEVELS.length;
+        this.levelIndex = this.menuIndex;
+      }
+      if (input.wasPressed("ArrowRight", "KeyD")) {
+        this.menuIndex = (this.menuIndex + 1) % LEVELS.length;
+        this.levelIndex = this.menuIndex;
+      }
+      if (input.wasPressed("Enter", "Space")) this.startRace(this.menuIndex);
+      if (input.wasPressed("Digit1", "Digit2", "Digit3", "Digit4")) {
+        const key = ["Digit1", "Digit2", "Digit3", "Digit4"].find((code) => input.wasPressed(code));
+        this.startRace(Number(key.slice(-1)) - 1);
+      }
+      return;
+    }
+
+    if (state === "racing") {
+      if (input.wasPressed("Escape", "KeyP")) {
+        this.changeState("paused");
+        return;
+      }
+      if (input.wasPressed("KeyR")) {
+        this.startRace(this.levelIndex);
+        return;
+      }
+      if (this.countdown > 0) {
+        this.countdown = Math.max(0, this.countdown - dt);
+        return;
+      }
+
+      this.raceElapsed += dt;
+      this.player.update(dt, input, this.track);
+      const playerProgress = this.track.nearestPoint(this.player.x, this.player.y).index;
+      const total = this.track.length;
+      if (this.previousProgress > total * 0.82 && playerProgress < total * 0.18) {
+        this.lap += 1;
+        if (this.lap > this.level.laps) {
+          this.changeState("levelComplete");
+          return;
+        }
+      }
+      this.previousProgress = playerProgress;
+
+      this.rivals.forEach((rival, index) => {
+        const speed = 125 + index * 9 + (index === 0 ? 8 : 0);
+        rival.update(dt, input, this.track, speed * this.level.rivalPace);
+      });
+
+      if (this.raceElapsed > 120) this.changeState("gameOver");
+      return;
+    }
+
+    if (state === "paused") {
+      if (input.wasPressed("Escape", "KeyP", "Enter", "Space")) this.changeState("racing");
+      if (input.wasPressed("KeyR")) this.startRace(this.levelIndex);
+      if (input.wasPressed("KeyQ")) this.changeState("menu");
+      return;
+    }
+
+    if (state === "levelComplete") {
+      if (input.wasPressed("Enter", "Space")) {
+        if (this.levelIndex < LEVELS.length - 1) this.startRace(this.levelIndex + 1);
+        else this.changeState("menu");
+      }
+      if (input.wasPressed("KeyR")) this.startRace(this.levelIndex);
+      if (input.wasPressed("Escape")) this.changeState("menu");
+      return;
+    }
+
+    if (state === "gameOver") {
+      if (input.wasPressed("Enter", "Space", "KeyR")) this.startRace(this.levelIndex);
+      if (input.wasPressed("Escape")) this.changeState("menu");
+    }
+  }
+
+  positionText() {
+    if (!this.player || !this.track) return "1ST";
+    const playerProgress = this.track.nearestPoint(this.player.x, this.player.y).index;
+    const ahead = this.rivals.filter((rival) => {
+      const rivalProgress = this.track.nearestPoint(rival.x, rival.y).index;
+      return rivalProgress > playerProgress;
+    }).length;
+    const position = Math.min(4, ahead + 1);
+    return `${position}${["ST", "ND", "RD", "TH"][position - 1]}`;
+  }
+
+  render(renderer) {
+    this.states.render(renderer);
+  }
+
+  renderState(state, renderer) {
+    if (state === "menu") {
+      this.renderMenu(renderer);
+      return;
+    }
+
+    renderer.drawTrack(this.track, this.elapsed);
+    this.rivals.forEach((rival) => renderer.drawCar(rival));
+    renderer.drawCar(this.player);
+    renderer.drawHud(this);
+
+    if (state === "racing" && this.countdown > 0) {
+      const number = Math.ceil(this.countdown);
+      renderer.drawText(String(number), 500, 285, {
+        size: 78,
+        color: this.level.accent,
+        shadow: this.level.accent,
+        shadowBlur: 24
+      });
+    }
+    if (state === "paused") this.renderOverlay(renderer, "PAUSED", "ESC / ENTER  RESUME     ·     R  RESTART     ·     Q  MENU");
+    if (state === "levelComplete") {
+      const place = this.positionText();
+      this.renderOverlay(renderer, "RACE COMPLETE", `${place} PLACE  ·  ENTER / SPACE  ${this.levelIndex < LEVELS.length - 1 ? "NEXT TRACK" : "MAIN MENU"}  ·  R  REPLAY`);
+    }
+    if (state === "gameOver") this.renderOverlay(renderer, "TIME EXPIRED", "ENTER / R  TRY AGAIN     ·     ESC  TRACK SELECT");
+  }
+
+  renderMenu(renderer) {
+    const { ctx } = renderer;
+    const level = this.level;
+    renderer.drawTrack(new Track(level), this.elapsed);
+
+    ctx.save();
+    ctx.fillStyle = "rgba(12, 18, 19, 0.66)";
+    ctx.fillRect(0, 0, 1000, 600);
+    ctx.restore();
+
+    renderer.drawText("NEON", 500, 127, { size: 74, weight: 900, color: "#f0f3e8" });
+    renderer.drawText("APEX", 500, 193, { size: 66, weight: 900, color: level.accent, shadow: level.accent, shadowBlur: 20 });
+    renderer.drawText("PICK A TRACK  ·  LIGHT UP THE GRID", 500, 238, {
+      size: 12,
+      color: "#c5d0c5",
+      font: "'DM Mono', Consolas, monospace",
+      weight: 400
+    });
+
+    const cardWidth = 192;
+    const gap = 15;
+    const startX = (1000 - (cardWidth * LEVELS.length + gap * (LEVELS.length - 1))) / 2;
+    LEVELS.forEach((item, index) => {
+      const x = startX + index * (cardWidth + gap);
+      const selected = index === this.menuIndex;
+      renderer.drawPanel(x, 310, cardWidth, 112, selected ? 0.95 : 0.76);
+      ctx.save();
+      ctx.strokeStyle = selected ? item.accent : "rgba(255,255,255,0.1)";
+      ctx.lineWidth = selected ? 2 : 1;
+      ctx.beginPath();
+      ctx.roundRect(x, 310, cardWidth, 112, 12);
+      ctx.stroke();
+      ctx.restore();
+      renderer.drawText(`0${index + 1}`, x + 17, 332, {
+        size: 12,
+        align: "left",
+        color: item.accent,
+        font: "'DM Mono', Consolas, monospace",
+        weight: 500
+      });
+      renderer.drawText(item.name, x + cardWidth / 2, 365, {
+        size: 20,
+        color: selected ? "#f0f3e8" : "#a8b4aa"
+      });
+      renderer.drawText(`${item.laps} LAPS  ·  ${item.location}`, x + cardWidth / 2, 397, {
+        size: 8,
+        color: "#9eaaa0",
+        font: "'DM Mono', Consolas, monospace",
+        weight: 400
+      });
+    });
+
+    renderer.drawText("←  →  SELECT TRACK", 500, 466, {
+      size: 10,
+      color: "#c5d0c5",
+      font: "'DM Mono', Consolas, monospace",
+      weight: 400
+    });
+    renderer.drawPanel(352, 493, 296, 50, 0.95);
+    renderer.drawText("ENTER  /  SPACE  —  START RACE", 500, 518, {
+      size: 13,
+      color: level.accent,
+      font: "'DM Mono', Consolas, monospace",
+      weight: 500
+    });
+    renderer.drawText("OR PRESS 1 — 4 TO QUICK SELECT", 500, 565, {
+      size: 9,
+      color: "#a9b5aa",
+      font: "'DM Mono', Consolas, monospace",
+      weight: 400
+    });
+  }
+
+  renderOverlay(renderer, title, hint) {
+    const { ctx } = renderer;
+    ctx.save();
+    ctx.fillStyle = "rgba(10, 15, 16, 0.68)";
+    ctx.fillRect(0, 0, 1000, 600);
+    ctx.restore();
+    renderer.drawPanel(210, 218, 580, 164, 0.96);
+    renderer.drawText(title, 500, 270, {
+      size: 42,
+      color: this.level.accent
+    });
+    renderer.drawText(hint, 500, 326, {
+      size: 10,
+      color: "#d3ddd2",
+      font: "'DM Mono', Consolas, monospace",
+      weight: 400
+    });
+    if (this.states.currentName === "levelComplete") {
+      renderer.drawText(`FINISH TIME  ${this.formatTime(this.raceElapsed)}`, 500, 352, {
+        size: 11,
+        color: "#aab7ac",
+        font: "'DM Mono', Consolas, monospace",
+        weight: 400
+      });
+    }
+  }
+
+  formatTime(seconds) {
+    const minutes = Math.floor(seconds / 60);
+    const remainder = (seconds % 60).toFixed(2).padStart(5, "0");
+    return `${String(minutes).padStart(2, "0")}:${remainder}`;
+  }
+}
