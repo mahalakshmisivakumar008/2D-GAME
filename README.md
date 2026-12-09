@@ -17,7 +17,7 @@ Then open `http://localhost:8000` in a modern browser.
 ## Controls
 
 - **Arrow keys / WASD:** accelerate, brake, and steer
-- **Space:** freeze obstacle movement for 2.5 seconds (3 charges, 10-second cooldown)
+- **Space:** freeze obstacle movement for 2.5 seconds (one starting charge, 10-second cooldown)
 - **Shift:** handbrake
 - **H:** toggle collision hitbox debug display
 - **Backspace:** reset your car to the start line
@@ -55,9 +55,12 @@ Press **H** during a race to visualize the hitboxes. Obstacles support
 horizontal, vertical, lateral, alternating, oscillating, path-based, and
 synchronized movement, with warning flashes before moving hazards activate.
 Time Freeze affects obstacle motion and spawning without pausing the race.
+Collect glowing ice cores on each track to refill charges, up to three.
+Activation, countdown, and expiration use blue obstacle glows, ice particles,
+screen ripples, and synthesized sound cues. Charge and cooldown values are
+configurable in `src/game/TimeFreeze.js`.
 Obstacle impacts reduce kart health, increment the hit counter, trigger
 temporary invulnerability, and use collision sparks, screen shake, and safe
 repositioning. Four unprotected damage events end the race; simultaneous
 obstacle contacts count individually but apply damage once. Health and hit
 totals appear in the HUD.
-The freeze defaults are configured in `src/game/TimeFreeze.js`.

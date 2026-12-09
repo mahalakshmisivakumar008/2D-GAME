@@ -130,14 +130,111 @@ export class Renderer {
     car.render(this.ctx);
   }
 
-  drawObstacle(obstacle) {
-    obstacle.render(this.ctx);
+  drawObstacle(obstacle, frozen = false) {
+    obstacle.render(this.ctx, frozen);
+  }
+
+  drawFreezePickup(pickup) {
+    const { ctx } = this;
+    const pulse = 0.75 + Math.sin(pickup.elapsed * 5) * 0.2;
+    ctx.save();
+    ctx.translate(pickup.x, pickup.y);
+    ctx.rotate(pickup.angle);
+    ctx.shadowColor = "#62dfff";
+    ctx.shadowBlur = 12 * pulse;
+    ctx.fillStyle = `rgba(98, 223, 255, ${0.42 + pulse * 0.2})`;
+    ctx.strokeStyle = "#d5fbff";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, -14);
+    ctx.lineTo(10, -5);
+    ctx.lineTo(8, 8);
+    ctx.lineTo(0, 14);
+    ctx.lineTo(-8, 8);
+    ctx.lineTo(-10, -5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "rgba(255,255,255,0.82)";
+    ctx.beginPath();
+    ctx.moveTo(0, -8);
+    ctx.lineTo(4, 0);
+    ctx.lineTo(0, 8);
+    ctx.lineTo(-4, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  drawTimeFreezeEffects(game) {
+    const { ctx } = this;
+    const freeze = game.timeFreeze;
+    const effects = game.freezeEffects;
+    const urgency = freeze.active
+      ? Math.max(0, 1 - freeze.remaining / 0.9)
+      : 0;
+
+    effects.render(ctx);
+    ctx.save();
+    if (freeze.active) {
+      ctx.fillStyle = `rgba(42, 156, 255, ${0.025 + urgency * 0.025})`;
+      ctx.fillRect(0, 0, 1000, 600);
+      ctx.globalAlpha = 0.16 + urgency * 0.18;
+      for (let band = 0; band < 5; band += 1) {
+        const y = (freeze.elapsed * (55 + urgency * 90) + band * 131) % 600;
+        const offset = Math.sin(freeze.elapsed * 9 + band * 2.2) * (5 + urgency * 18);
+        ctx.fillStyle = band % 2 === 0 ? "#9deeff" : "#438eff";
+        ctx.fillRect(offset, y, 1000, 1);
+        ctx.fillRect(-offset, y + 2, 1000, 1);
+      }
+
+      ctx.globalAlpha = 0.2 + urgency * 0.25;
+      ctx.strokeStyle = "#8beaff";
+      ctx.lineWidth = 1.5;
+      for (let ripple = 0; ripple < 2; ripple += 1) {
+        const radius = 70 + ((freeze.elapsed * 95 + ripple * 150) % 330);
+        ctx.beginPath();
+        ctx.ellipse(game.player.x, game.player.y, radius, radius * 0.58, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    const drawPulse = (origin, remaining, duration, color, maxRadius) => {
+      if (!origin || remaining <= 0) return;
+      const progress = 1 - remaining / duration;
+      ctx.globalAlpha = Math.max(0, 1 - progress);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2 + (1 - progress) * 2;
+      ctx.beginPath();
+      ctx.ellipse(
+        origin.x,
+        origin.y,
+        18 + progress * maxRadius,
+        12 + progress * maxRadius * 0.58,
+        0,
+        0,
+        Math.PI * 2
+      );
+      ctx.stroke();
+    };
+
+    drawPulse(effects.activationOrigin, effects.activationRemaining, 0.72, "#74eaff", 142);
+    drawPulse(effects.expirationOrigin, effects.expirationRemaining, 0.78, "#e4fbff", 108);
+    drawPulse(effects.pickupOrigin, effects.pickupRemaining, 0.48, "#a8f5ff", 46);
+    ctx.restore();
   }
 
   drawCollisionDebug(game) {
     const { ctx } = this;
     ctx.save();
     ctx.lineWidth = 2;
+    for (const pickup of game.freezePowerUps.pickups) {
+      if (!pickup.active) continue;
+      const bounds = getAabb(pickup);
+      ctx.strokeStyle = "#9deeff";
+      ctx.strokeRect(bounds.left, bounds.top, bounds.width, bounds.height);
+    }
     for (const obstacle of game.obstacleManager.obstacles) {
       const bounds = getAabb(obstacle);
       ctx.strokeStyle = "#ffbd72";
@@ -256,7 +353,7 @@ export class Renderer {
       }
     );
 
-    this.drawPanel(764, 20, 214, 72, 0.86);
+    this.drawPanel(764, 20, 214, 84, 0.86);
     this.drawText(`${Math.round(Math.abs(game.player.speed) * 0.62)}`, 805, 48, {
       size: 31,
       align: "left",
@@ -277,19 +374,38 @@ export class Renderer {
       weight: 400
     });
     const freezeLabel = game.timeFreeze.state === "active"
-      ? `FROZEN ${game.timeFreeze.remaining.toFixed(1)}S · ${game.timeFreeze.charges} LEFT`
-      : game.timeFreeze.state === "cooldown"
-        ? `FREEZE CD ${Math.ceil(game.timeFreeze.cooldownRemaining)}S · ${game.timeFreeze.charges} LEFT`
+      ? `ACTIVE ${game.timeFreeze.remaining.toFixed(1)}S`
+      : game.timeFreeze.state === "recharging"
+        ? `RECHARGING ${Math.ceil(game.timeFreeze.cooldownRemaining)}S`
         : game.timeFreeze.state === "depleted"
-          ? "FREEZE EMPTY"
-          : `SPACE FREEZE ${game.timeFreeze.charges}/${game.timeFreeze.maxCharges}`;
-    this.drawText(freezeLabel, 870, 82, {
+          ? "EMPTY"
+          : "READY";
+    const freezeColor = game.timeFreeze.state === "active"
+      ? (game.timeFreeze.remaining < 0.8 && Math.floor(game.elapsed * 14) % 2 === 0
+        ? "#f0f3e8"
+        : "#62dfff")
+      : game.timeFreeze.state === "ready"
+        ? level.accent
+        : "#9ca99e";
+    this.drawText(freezeLabel, 870, 81, {
       size: 7,
       align: "left",
-      color: game.timeFreeze.state === "active" ? level.accent : "#9ca99e",
+      color: freezeColor,
       font: "'DM Mono', Consolas, monospace",
       weight: 400
     });
+    ctx.save();
+    for (let charge = 0; charge < game.timeFreeze.maxCharges; charge += 1) {
+      ctx.fillStyle = charge < game.timeFreeze.charges ? "#9deeff" : "rgba(255,255,255,0.18)";
+      ctx.beginPath();
+      ctx.arc(806 + charge * 12, 93, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = "rgba(255,255,255,0.14)";
+    ctx.fillRect(870, 90, 100, 6);
+    ctx.fillStyle = freezeColor;
+    ctx.fillRect(870, 90, 100 * game.timeFreeze.cooldownProgress, 6);
+    ctx.restore();
 
     this.drawPanel(22, 525, 956, 42, 0.78);
     this.drawText("WASD / ARROWS", 42, 546, {

@@ -245,7 +245,7 @@ export class ObstacleManager {
     return car.collisionEvents;
   }
 
-  render(renderer) {
-    this.obstacles.forEach((obstacle) => renderer.drawObstacle(obstacle));
+  render(renderer, frozen = false) {
+    this.obstacles.forEach((obstacle) => renderer.drawObstacle(obstacle, frozen));
   }
 }

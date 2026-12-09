@@ -31,7 +31,11 @@ export const LEVELS = [
       ],
       dynamicTypes: ["slidingObstacle", "trafficBarrier"],
       dynamicPatterns: ["pathSweep", "rotatingSweep"]
-    }
+    },
+    freezePowerUps: [
+      { progress: 0.49, laneOffset: -16 },
+      { progress: 0.9, laneOffset: 16 }
+    ]
   },
   {
     name: "Sunset Run",
@@ -65,7 +69,11 @@ export const LEVELS = [
       ],
       dynamicTypes: ["rotatingBarrier", "slidingObstacle", "trafficBarrier"],
       dynamicPatterns: ["horizontalSweep", "pathSweep"]
-    }
+    },
+    freezePowerUps: [
+      { progress: 0.1, laneOffset: 16 },
+      { progress: 0.86, laneOffset: -16 }
+    ]
   },
   {
     name: "Frostline GP",
@@ -100,7 +108,11 @@ export const LEVELS = [
       ],
       dynamicTypes: ["slidingObstacle", "rotatingBarrier", "roadBlocker"],
       dynamicPatterns: ["verticalSweep", "pathSweep"]
-    }
+    },
+    freezePowerUps: [
+      { progress: 0.1, laneOffset: -16 },
+      { progress: 0.9, laneOffset: 16 }
+    ]
   },
   {
     name: "Midnight Metro",
@@ -147,6 +159,10 @@ export const LEVELS = [
       ],
       dynamicTypes: ["rotatingBarrier", "slidingObstacle", "trafficBarrier"],
       dynamicPatterns: ["alternatingSlide", "horizontalSweep", "pathSweep"]
-    }
+    },
+    freezePowerUps: [
+      { progress: 0.03, laneOffset: 16 },
+      { progress: 0.93, laneOffset: -16 }
+    ]
   }
 ];

@@ -1,11 +1,14 @@
 import { GAME_STATES, StateManager } from "../core/StateManager.js";
 import { Car } from "./Car.js";
 import { DamageManager } from "./DamageManager.js";
+import { FreezeEffects } from "./FreezeEffects.js";
+import { FreezePowerUpManager } from "./FreezePowerUpManager.js";
 import { LEVELS } from "./levels.js";
 import { ObstacleManager } from "./ObstacleManager.js";
 import { TimeFreeze, TIME_FREEZE_CONFIG } from "./TimeFreeze.js";
 import { Track } from "./track.js";
 import { aabbIntersects, getAabb, getTrackWallContact } from "./collision.js";
+import { SoundEffects } from "../audio/SoundEffects.js";
 
 const PLAYER_COLOR = "#d3fb64";
 const RIVAL_COLORS = ["#ff715e", "#6fd5f3", "#e7a4ff"];
@@ -24,6 +27,9 @@ export class RacingGame {
     this.rivals = [];
     this.obstacleManager = null;
     this.timeFreeze = null;
+    this.freezeEffects = null;
+    this.freezePowerUps = null;
+    this.soundEffects = new SoundEffects();
     this.damageManager = null;
     this.track = null;
     this.safePlayerPose = null;
@@ -54,6 +60,8 @@ export class RacingGame {
     this.menuTrack = this.track;
     this.obstacleManager = new ObstacleManager(this.track, this.level.obstacles, this.assets);
     this.timeFreeze = new TimeFreeze(TIME_FREEZE_CONFIG);
+    this.freezeEffects = new FreezeEffects();
+    this.freezePowerUps = new FreezePowerUpManager(this.track, this.level.freezePowerUps);
     this.damageManager = new DamageManager();
     this.player = new Car({
       x: 290,
@@ -137,7 +145,20 @@ export class RacingGame {
       }
 
       this.damageManager.update(dt);
-      this.timeFreeze.update(dt, input);
+      const freezeEvents = this.timeFreeze.update(dt, input);
+      if (freezeEvents.expired) {
+        this.freezeEffects.triggerExpiration(this.player.x, this.player.y);
+        this.soundEffects.play("freezeExpired");
+      }
+      if (freezeEvents.activated) {
+        this.freezeEffects.triggerActivation(this.player.x, this.player.y);
+        this.soundEffects.play("freezeActivated");
+      }
+      this.freezeEffects.update(
+        dt,
+        this.timeFreeze.active,
+        this.obstacleManager.obstacles
+      );
       this.player.invulnerable = this.damageManager.invulnerable;
       this.player.invulnerabilityTime = this.damageManager.invulnerabilityRemaining;
       this.obstacleManager.setTimeScale(this.timeFreeze.active ? 0 : 1);
@@ -165,6 +186,12 @@ export class RacingGame {
       } else {
         this.captureSafePlayerPose();
       }
+
+      const collectedPowerUps = this.freezePowerUps.update(dt, this.player, this.timeFreeze);
+      collectedPowerUps.forEach((pickup) => {
+        this.freezeEffects.triggerPickup(pickup.x, pickup.y);
+        this.soundEffects.play("powerUp");
+      });
 
       const playerProgress = this.track.nearestPoint(this.player.x, this.player.y).index;
       const total = this.track.length;
@@ -303,9 +330,11 @@ export class RacingGame {
       ctx.translate((Math.random() * 2 - 1) * shake, (Math.random() * 2 - 1) * shake);
     }
     renderer.drawTrack(this.track, this.elapsed);
-    this.obstacleManager?.render(renderer);
+    this.obstacleManager?.render(renderer, this.timeFreeze.active);
+    this.freezePowerUps?.render(renderer);
     this.rivals.forEach((rival) => renderer.drawCar(rival));
     renderer.drawCar(this.player);
+    renderer.drawTimeFreezeEffects(this);
     if (this.debugHitboxes) renderer.drawCollisionDebug(this);
     ctx.restore();
     renderer.drawHud(this);

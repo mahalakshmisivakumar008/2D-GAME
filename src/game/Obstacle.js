@@ -187,12 +187,16 @@ export class Obstacle {
     this.active = false;
   }
 
-  render(ctx) {
+  render(ctx, frozen = false) {
     if (!this.active) return;
 
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.rotate(this.angle);
+    if (frozen) {
+      ctx.shadowColor = "#62dfff";
+      ctx.shadowBlur = 15;
+    }
     if (this.warningRemaining > 0) {
       const warningElapsed = this.warningDuration - this.warningRemaining;
       ctx.globalAlpha = 0.55 + Math.sin(warningElapsed * 20) * 0.25;
@@ -212,6 +216,12 @@ export class Obstacle {
       ctx.fillRect(-this.width / 2, -this.height / 2, this.width, this.height);
       ctx.strokeStyle = "#f2f0e5";
       ctx.lineWidth = 2;
+      ctx.strokeRect(-this.width / 2, -this.height / 2, this.width, this.height);
+    }
+    if (frozen) {
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = "rgba(142, 237, 255, 0.9)";
+      ctx.lineWidth = 1.5;
       ctx.strokeRect(-this.width / 2, -this.height / 2, this.width, this.height);
     }
     ctx.restore();
