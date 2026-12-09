@@ -663,8 +663,13 @@ export class Renderer {
       font: "'DM Mono', Consolas, monospace",
       weight: 500
     });
+    const freezeStatus = sequence.freezeActivated
+      ? "LOGGED"
+      : sequence.requiresFreeze === false
+        ? "SAVE CHARGE"
+        : "REQUIRED";
     this.drawText(
-      `FREEZE ${sequence.freezeActivated ? "LOGGED" : "REQUIRED"}  ·  HITS ${sequence.collisions}  ·  CHECKPOINTS ${completed}/${sequences.length}`,
+      `FREEZE ${freezeStatus}  ·  MULTIPLIER x${(sequence.multiplier ?? 1).toFixed(1)}  ·  HITS ${sequence.collisions}  ·  CP ${completed}/${sequences.length}`,
       500,
       173,
       {
@@ -817,12 +822,11 @@ export class Renderer {
         weight: 400
       }
     );
-
     result.sequences.forEach((sequence, index) => {
       const state = !sequence.completed
         ? "CHECKPOINT MISSED"
         : sequence.successful
-          ? `CLEAR · ${sequence.collisions} HITS`
+          ? `CLEAR · ${sequence.freezeActivated ? "FREEZE USED" : "SAVED CHARGE"} · ${sequence.collisions} HITS`
           : "TIME FREEZE MISSED";
       const color = sequence.successful
         ? "#d3fb64"
@@ -830,13 +834,19 @@ export class Renderer {
           ? "#ffbd72"
           : "#9ca99e";
       const y = 261 + index * 24;
-      this.drawText(`${String(index + 1).padStart(2, "0")}  ${sequence.label}`, 206, y, {
-        size: 8,
-        align: "left",
-        color: "#dce5d2",
-        font: "'DM Mono', Consolas, monospace",
-        weight: 400
-      });
+      const multiplier = (sequence.multiplier ?? 1).toFixed(1);
+      this.drawText(
+        `${String(index + 1).padStart(2, "0")}  ${sequence.label}  x${multiplier}`,
+        206,
+        y,
+        {
+          size: 8,
+          align: "left",
+          color: "#dce5d2",
+          font: "'DM Mono', Consolas, monospace",
+          weight: 400
+        }
+      );
       this.drawText(state, 790, y, {
         size: 8,
         align: "right",

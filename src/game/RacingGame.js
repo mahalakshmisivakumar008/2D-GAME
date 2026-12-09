@@ -484,7 +484,8 @@ export class RacingGame {
       const completedSequence = this.challengeState.sequences[sequenceIndex];
       if (completedSequence.completed) return;
       completedSequence.completed = true;
-      completedSequence.successful = completedSequence.freezeActivated;
+      completedSequence.successful = completedSequence.requiresFreeze === false
+        || completedSequence.freezeActivated;
       this.challengeState.currentIndex = Math.max(
         this.challengeState.currentIndex,
         sequenceIndex + 1
@@ -522,14 +523,23 @@ export class RacingGame {
   getChallengeScoreBreakdown() {
     const sequences = this.challengeState.sequences;
     const sequencePoints = sequences.reduce(
-      (total, sequence) => total + (sequence.successful ? sequence.points : 0),
+      (total, sequence) => total + (sequence.successful
+        ? Math.round(sequence.points * (sequence.multiplier ?? 1))
+        : 0),
       0
     );
     const cleanSequenceBonus = sequences.reduce(
-      (total, sequence) => total + (sequence.successful && sequence.collisions === 0 ? 100 : 0),
+      (total, sequence) => total + (sequence.successful && sequence.collisions === 0
+        ? Math.round(100 * (sequence.multiplier ?? 1))
+        : 0),
       0
     );
-    const checkpointPoints = sequences.filter((sequence) => sequence.completed).length * 50;
+    const checkpointPoints = sequences.reduce(
+      (total, sequence) => total + (sequence.completed
+        ? Math.round(50 * (sequence.multiplier ?? 1))
+        : 0),
+      0
+    );
     const healthPoints = this.damageManager.health * 100;
     const timeBonus = Math.floor(
       Math.max(0, (this.level.timeLimit ?? 120) - this.raceElapsed) * 2
@@ -558,8 +568,9 @@ export class RacingGame {
     ) && this.damageManager.health > 0
       && this.raceElapsed <= (this.level.timeLimit ?? 120);
     const scoreDetails = this.getChallengeScoreBreakdown();
+    const thresholds = this.level.starThresholds || { three: 1900, two: 1500 };
     const stars = successful
-      ? scoreDetails.score >= 1900 ? 3 : scoreDetails.score >= 1500 ? 2 : 1
+      ? scoreDetails.score >= thresholds.three ? 3 : scoreDetails.score >= thresholds.two ? 2 : 1
       : 0;
     this.challengeResult = {
       successful,

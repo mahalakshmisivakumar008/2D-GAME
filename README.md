@@ -19,7 +19,9 @@ Level 3, Advanced Freeze Challenge, is a one-lap race through six hazards on a
 narrow cryogenic circuit. Fast cross-axis blockers, rotating and path-sliding
 barriers, and synchronized alternating gates challenge two health points and a
 100-second limit. Cyan warning lights pulse around each obstacle zone; Time
-Freeze lasts three seconds with an eight-second cooldown.
+Freeze lasts three seconds with an eight-second cooldown. Three checkpointed
+sequences increase the score multiplier; freeze the opening and final pairs,
+and conserve a charge through the rotating/sliding sequence.
 
 ## Run locally
 

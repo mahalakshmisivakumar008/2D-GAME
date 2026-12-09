@@ -216,6 +216,10 @@ export const LEVELS = [
     rivalPace: 0.93,
     timeLimit: 100,
     laps: 1,
+    starThresholds: {
+      three: 2450,
+      two: 2050
+    },
     healthDisplay: "points",
     damage: {
       maxHealth: 2,
@@ -234,8 +238,9 @@ export const LEVELS = [
       layout: [
         {
           type: "trafficBarrier",
-          progress: 0.08,
+          progress: 0.1,
           pattern: "horizontalSweep",
+          syncGroup: "cross-axis",
           speed: 58,
           movementBounds: { min: -24, max: 24 },
           movementInterval: 2,
@@ -244,18 +249,20 @@ export const LEVELS = [
         },
         {
           type: "roadBlocker",
-          progress: 0.23,
+          progress: 0.115,
           pattern: "verticalSweep",
+          syncGroup: "cross-axis",
           speed: 48,
           movementBounds: { min: -22, max: 22 },
-          movementInterval: 2.5,
+          movementInterval: 2,
           warningDuration: 1.1,
           movementIndicator: true
         },
         {
           type: "rotatingBarrier",
-          progress: 0.39,
+          progress: 0.45,
           pattern: "rotatingSweep",
+          syncGroup: "orbit-slide",
           movementInterval: 1.4,
           rotationSpeed: 2.4,
           warningDuration: 1.2,
@@ -263,8 +270,9 @@ export const LEVELS = [
         },
         {
           type: "slidingBarrier",
-          progress: 0.55,
+          progress: 0.465,
           pattern: "pathSweep",
+          syncGroup: "orbit-slide",
           speed: 42,
           movementInterval: 2.2,
           warningDuration: 0.9,
@@ -272,7 +280,7 @@ export const LEVELS = [
         },
         {
           type: "roadBlocker",
-          progress: 0.72,
+          progress: 0.82,
           pattern: "alternatingSlide",
           movementAxis: "lateral",
           syncGroup: "phase-lock",
@@ -285,7 +293,7 @@ export const LEVELS = [
         },
         {
           type: "trafficBarrier",
-          progress: 0.87,
+          progress: 0.835,
           pattern: "alternatingSlide",
           movementAxis: "lateral",
           syncGroup: "phase-lock",
@@ -299,11 +307,43 @@ export const LEVELS = [
       ],
       dynamicTypes: []
     },
-    warningLights: [0.08, 0.23, 0.39, 0.55, 0.72, 0.87],
+    warningLights: [0.1, 0.115, 0.45, 0.465, 0.82, 0.835],
+    challengeSequences: [
+      {
+        id: "cross-axis",
+        label: "CROSS-AXIS PAIR",
+        instruction: "FREEZE THE FAST HORIZONTAL + VERTICAL GATES",
+        startProgress: 0.05,
+        checkpointId: "cryo-one",
+        requiresFreeze: true,
+        points: 300,
+        multiplier: 1
+      },
+      {
+        id: "orbit-slide",
+        label: "ROTATE + SLIDE",
+        instruction: "READ THE ROTATION · SAVE CHARGE FOR THE FINAL PAIR",
+        startProgress: 0.38,
+        checkpointId: "cryo-two",
+        requiresFreeze: false,
+        points: 350,
+        multiplier: 1.5
+      },
+      {
+        id: "phase-lock",
+        label: "PHASE-LOCK GATES",
+        instruction: "FREEZE THE FINAL SYNCHRONIZED BLOCKERS",
+        startProgress: 0.78,
+        checkpointId: "cryo-three",
+        requiresFreeze: true,
+        points: 400,
+        multiplier: 2
+      }
+    ],
     checkpoints: [
-      { id: "cryo-one", progress: 0.31, label: "CRYO 1" },
-      { id: "cryo-two", progress: 0.65, label: "CRYO 2" },
-      { id: "cryo-three", progress: 0.94, label: "CRYO 3" }
+      { id: "cryo-one", progress: 0.35, label: "CRYO 1" },
+      { id: "cryo-two", progress: 0.75, label: "CRYO 2" },
+      { id: "cryo-three", progress: 0.96, label: "CRYO 3" }
     ],
     freezePowerUps: [
       { progress: 0.04, laneOffset: -12 },
