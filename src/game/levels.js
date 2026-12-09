@@ -9,7 +9,16 @@ export const LEVELS = [
     turnOutset: 160,
     grip: 1,
     rivalPace: 0.81,
-    laps: 3
+    laps: 3,
+    obstacles: {
+      difficulty: "easy",
+      layout: [
+        { type: "trafficBarrier", progress: 0.16 },
+        { type: "slidingObstacle", progress: 0.37, laneOffset: -22 },
+        { type: "roadBlocker", progress: 0.61 }
+      ],
+      dynamicTypes: ["slidingObstacle", "trafficBarrier"]
+    }
   },
   {
     name: "Sunset Run",
@@ -21,7 +30,17 @@ export const LEVELS = [
     turnOutset: 195,
     grip: 0.94,
     rivalPace: 0.87,
-    laps: 3
+    laps: 3,
+    obstacles: {
+      difficulty: "medium",
+      layout: [
+        { type: "roadBlocker", progress: 0.14 },
+        { type: "slidingObstacle", progress: 0.32, laneOffset: -22 },
+        { type: "trafficBarrier", progress: 0.49 },
+        { type: "rotatingBarrier", progress: 0.7 }
+      ],
+      dynamicTypes: ["rotatingBarrier", "slidingObstacle", "trafficBarrier"]
+    }
   },
   {
     name: "Frostline GP",
@@ -33,7 +52,18 @@ export const LEVELS = [
     turnOutset: 125,
     grip: 0.84,
     rivalPace: 0.91,
-    laps: 4
+    laps: 4,
+    obstacles: {
+      difficulty: "hard",
+      layout: [
+        { type: "trafficBarrier", progress: 0.12 },
+        { type: "slidingObstacle", progress: 0.28, laneOffset: 20 },
+        { type: "roadBlocker", progress: 0.44 },
+        { type: "rotatingBarrier", progress: 0.6 },
+        { type: "slidingObstacle", progress: 0.76, laneOffset: -22 }
+      ],
+      dynamicTypes: ["slidingObstacle", "rotatingBarrier", "roadBlocker"]
+    }
   },
   {
     name: "Midnight Metro",
@@ -45,6 +75,18 @@ export const LEVELS = [
     turnOutset: 175,
     grip: 0.92,
     rivalPace: 0.96,
-    laps: 4
+    laps: 4,
+    obstacles: {
+      difficulty: "expert",
+      layout: [
+        { type: "roadBlocker", progress: 0.12 },
+        { type: "slidingObstacle", progress: 0.26, laneOffset: -22 },
+        { type: "rotatingBarrier", progress: 0.4 },
+        { type: "trafficBarrier", progress: 0.55 },
+        { type: "slidingObstacle", progress: 0.69, laneOffset: 22 },
+        { type: "rotatingBarrier", progress: 0.78 }
+      ],
+      dynamicTypes: ["rotatingBarrier", "slidingObstacle", "trafficBarrier"]
+    }
   }
 ];

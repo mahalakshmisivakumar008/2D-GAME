@@ -1,6 +1,7 @@
 import { GAME_STATES, StateManager } from "../core/StateManager.js";
 import { Car } from "./Car.js";
 import { LEVELS } from "./levels.js";
+import { ObstacleManager } from "./ObstacleManager.js";
 import { Track } from "./track.js";
 
 const PLAYER_COLOR = "#d3fb64";
@@ -18,6 +19,7 @@ export class RacingGame {
     this.previousProgress = 0;
     this.player = null;
     this.rivals = [];
+    this.obstacleManager = null;
     this.track = null;
     this.menuTrack = new Track(LEVELS[0]);
     this.countdown = 0;
@@ -39,6 +41,7 @@ export class RacingGame {
     this.levelIndex = levelIndex;
     this.track = new Track(this.level);
     this.menuTrack = this.track;
+    this.obstacleManager = new ObstacleManager(this.track, this.level.obstacles, this.assets);
     this.player = new Car({
       x: 290,
       y: 435,
@@ -110,7 +113,12 @@ export class RacingGame {
       }
 
       this.raceElapsed += dt;
+      this.obstacleManager.update(
+        dt,
+        this.track.nearestPoint(this.player.x, this.player.y).index / this.track.length
+      );
       this.player.update(dt, input, this.track);
+      this.obstacleManager.resolvePlayerCollision(this.player);
       const playerProgress = this.track.nearestPoint(this.player.x, this.player.y).index;
       const total = this.track.length;
       if (this.previousProgress > total * 0.82 && playerProgress < total * 0.18) {
@@ -182,6 +190,7 @@ export class RacingGame {
     }
 
     renderer.drawTrack(this.track, this.elapsed);
+    this.obstacleManager?.render(renderer);
     this.rivals.forEach((rival) => renderer.drawCar(rival));
     renderer.drawCar(this.player);
     renderer.drawHud(this);

@@ -128,6 +128,10 @@ export class Renderer {
     car.render(this.ctx);
   }
 
+  drawObstacle(obstacle) {
+    obstacle.render(this.ctx);
+  }
+
   drawText(text, x, y, options = {}) {
     const { ctx } = this;
     ctx.save();

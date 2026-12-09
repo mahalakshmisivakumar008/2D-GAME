@@ -43,3 +43,7 @@ The player car sprite is loaded from `assets/player-car.svg`. Player movement
 uses delta-time-based arcade acceleration, braking, steering, grip, and
 coasting friction. It stays within road clearance and adds throttle glow,
 steering animation, brake lights, and tire smoke under hard braking or sliding.
+
+Each track has its own obstacle layout and difficulty profile. Road blockers,
+traffic barriers, sliding hazards, and rotating barriers are loaded from
+`assets/`, managed independently, and removed after collisions.

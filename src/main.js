@@ -9,7 +9,11 @@ async function main() {
   }
 
   const assets = await new AssetLoader().load({
-    playerCar: "./assets/player-car.svg"
+    playerCar: "./assets/player-car.svg",
+    obstacleRoadBlocker: "./assets/obstacle-road-blocker.svg",
+    obstacleTrafficBarrier: "./assets/obstacle-traffic-barrier.svg",
+    obstacleSliding: "./assets/obstacle-sliding.svg",
+    obstacleRotating: "./assets/obstacle-rotating.svg"
   });
   const game = new RacingGame(assets);
   const engine = new Engine(canvas, game, assets);
