@@ -9,10 +9,12 @@ Its five sequential objectives use track checkpoints to teach driving, observing
 hazard movement, freezing obstacles, avoiding collisions, and finishing the lap.
 Successful completion awards up to three stars, saves the best score, and unlocks
 Level 2 in browser storage.
-Level 2, Moving Blocker Challenge, adds a narrower copper-toned circuit, four
-independently moving hazards, checkpoint markers, three health points, and a
-120-second countdown. Its Time Freeze lasts four seconds with a six-second
-cooldown; moving hazards show warning flashes and direction arrows.
+Level 2, Moving Blocker Challenge, is a one-lap race on a narrower copper-toned
+circuit. Three checkpointed sequences combine cross-axis blockers, synchronized
+gates, and alternating passages. Each sequence requires a well-timed Time
+Freeze; collisions reduce health and score. Finish within 120 seconds to earn
+up to three stars and unlock Level 3. Time Freeze lasts four seconds with a
+six-second cooldown, and moving hazards show warning flashes and direction arrows.
 
 ## Run locally
 

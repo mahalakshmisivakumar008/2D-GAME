@@ -589,6 +589,57 @@ export class Renderer {
     });
   }
 
+  drawChallengeSequence(challengeState) {
+    const sequences = challengeState.sequences;
+    const sequence = sequences[challengeState.currentIndex];
+    const completed = sequences.filter((item) => item.completed).length;
+    this.drawPanel(252, 113, 496, 72, 0.92);
+    if (!sequence) {
+      this.drawText("ALL SEQUENCES CLEAR · REACH THE FINISH", 500, 140, {
+        size: 10,
+        color: "#d3fb64",
+        font: "'DM Mono', Consolas, monospace",
+        weight: 500
+      });
+      this.drawText(`CHECKPOINTS ${completed}/${sequences.length}  ·  FINISH THE LAP TO COMPLETE`, 500, 164, {
+        size: 8,
+        color: "#b8c2b9",
+        font: "'DM Mono', Consolas, monospace",
+        weight: 400
+      });
+      return;
+    }
+
+    this.drawText(
+      `SEQUENCE 0${challengeState.currentIndex + 1} / 0${sequences.length}  ·  ${sequence.label}`,
+      500,
+      130,
+      {
+        size: 8,
+        color: "#ffc078",
+        font: "'DM Mono', Consolas, monospace",
+        weight: 500
+      }
+    );
+    this.drawText(sequence.instruction, 500, 151, {
+      size: 9,
+      color: "#f0f3e8",
+      font: "'DM Mono', Consolas, monospace",
+      weight: 500
+    });
+    this.drawText(
+      `FREEZE ${sequence.freezeActivated ? "LOGGED" : "REQUIRED"}  ·  HITS ${sequence.collisions}  ·  CHECKPOINTS ${completed}/${sequences.length}`,
+      500,
+      173,
+      {
+        size: 8,
+        color: sequence.freezeActivated ? "#62dfff" : "#b8c2b9",
+        font: "'DM Mono', Consolas, monospace",
+        weight: 400
+      }
+    );
+  }
+
   drawTrainingNotice(notice, remaining) {
     if (!notice || remaining <= 0) return;
     this.drawPanel(337, 474, 326, 38, 0.88);
@@ -677,6 +728,116 @@ export class Renderer {
       {
         size: 10,
         color: result.successful ? "#d3fb64" : "#829087",
+        font: "'DM Mono', Consolas, monospace",
+        weight: 500
+      }
+    );
+    this.drawText("ESC  TRACK SELECT", 500, 489, {
+      size: 8,
+      color: "#a9b5aa",
+      font: "'DM Mono', Consolas, monospace",
+      weight: 400
+    });
+  }
+
+  drawChallengeResults(result, bestRecord, level, levelIndex) {
+    this.drawPanel(152, 88, 696, 426, 0.97);
+    this.drawText(
+      result.successful ? `${level.name.toUpperCase()} COMPLETE` : "CHALLENGE INCOMPLETE",
+      500,
+      124,
+      {
+        size: result.successful ? 25 : 31,
+        color: result.successful ? level.accent : "#ffbd72"
+      }
+    );
+    const stars = Array.from({ length: 3 }, (_, index) => index < result.stars ? "★" : "☆").join("  ");
+    this.drawText(stars, 500, 164, {
+      size: 29,
+      color: result.stars > 0 ? "#ffdc75" : "#829087"
+    });
+    const bestScore = bestRecord ? bestRecord.bestScore.toLocaleString("en-US") : "—";
+    this.drawText(
+      `SCORE  ${result.score.toLocaleString("en-US")}  ·  BEST  ${bestScore}`,
+      500,
+      201,
+      {
+        size: 12,
+        color: "#f0f3e8",
+        font: "'DM Mono', Consolas, monospace",
+        weight: 500
+      }
+    );
+    const minutes = String(Math.floor(result.elapsed / 60)).padStart(2, "0");
+    const seconds = String(Math.floor(result.elapsed % 60)).padStart(2, "0");
+    this.drawText(
+      `HEALTH  ${result.health}/${result.maxHealth}  ·  HITS  ${result.collisions}  ·  TIME  ${minutes}:${seconds}`,
+      500,
+      224,
+      {
+        size: 9,
+        color: "#b8c2b9",
+        font: "'DM Mono', Consolas, monospace",
+        weight: 400
+      }
+    );
+
+    result.sequences.forEach((sequence, index) => {
+      const state = !sequence.completed
+        ? "CHECKPOINT MISSED"
+        : sequence.successful
+          ? `CLEAR · ${sequence.collisions} HITS`
+          : "TIME FREEZE MISSED";
+      const color = sequence.successful
+        ? "#d3fb64"
+        : sequence.completed
+          ? "#ffbd72"
+          : "#9ca99e";
+      const y = 261 + index * 24;
+      this.drawText(`${String(index + 1).padStart(2, "0")}  ${sequence.label}`, 206, y, {
+        size: 8,
+        align: "left",
+        color: "#dce5d2",
+        font: "'DM Mono', Consolas, monospace",
+        weight: 400
+      });
+      this.drawText(state, 790, y, {
+        size: 8,
+        align: "right",
+        color,
+        font: "'DM Mono', Consolas, monospace",
+        weight: 500
+      });
+    });
+    this.drawText(
+      `SEQUENCES +${result.sequencePoints}  ·  CLEAN +${result.cleanSequenceBonus}  ·  CHECKPOINTS +${result.checkpointPoints}  ·  HEALTH +${result.healthPoints}  ·  TIME +${result.timeBonus}  ·  HITS -${result.collisionPenalty}`,
+      500,
+      350,
+      {
+        size: 7,
+        color: "#a9b5aa",
+        font: "'DM Mono', Consolas, monospace",
+        weight: 400
+      }
+    );
+
+    this.drawPanel(205, 405, 250, 58, 0.94);
+    this.drawText(`R  RETRY LEVEL ${levelIndex + 1}`, 330, 434, {
+      size: 12,
+      color: "#dce5d2",
+      font: "'DM Mono', Consolas, monospace",
+      weight: 500
+    });
+    this.drawPanel(545, 405, 250, 58, result.successful ? 0.94 : 0.62);
+    this.drawText(
+      result.successful
+        ? `ENTER  CONTINUE TO LEVEL ${levelIndex + 2}`
+        : "CONTINUE  LOCKED",
+      670,
+      434,
+      {
+        size: 10,
+        color: result.successful ? level.accent : "#829087",
         font: "'DM Mono', Consolas, monospace",
         weight: 500
       }

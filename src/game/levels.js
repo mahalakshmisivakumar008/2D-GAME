@@ -81,7 +81,7 @@ export const LEVELS = [
     grip: 0.9,
     rivalPace: 0.9,
     timeLimit: 120,
-    laps: 3,
+    laps: 1,
     healthDisplay: "points",
     damage: {
       maxHealth: 3,
@@ -90,16 +90,17 @@ export const LEVELS = [
     damageOnWallContact: true,
     timeFreeze: {
       duration: 4,
-      cooldown: 6
+      cooldown: 6,
+      startingCharges: 3
     },
     obstacles: {
       difficulty: "medium",
-      maxActive: 4,
+      maxActive: 6,
       speedMultiplier: 1,
       layout: [
         {
           type: "trafficBarrier",
-          progress: 0.13,
+          progress: 0.11,
           pattern: "verticalSweep",
           speed: 30,
           movementBounds: { min: -20, max: 20 },
@@ -109,7 +110,7 @@ export const LEVELS = [
         },
         {
           type: "roadBlocker",
-          progress: 0.37,
+          progress: 0.27,
           pattern: "horizontalSweep",
           speed: 32,
           movementBounds: { min: -20, max: 20 },
@@ -119,9 +120,9 @@ export const LEVELS = [
         },
         {
           type: "trafficBarrier",
-          progress: 0.62,
+          progress: 0.49,
           pattern: "horizontalSweep",
-          direction: -1,
+          syncGroup: "synchronized-gates",
           speed: 30,
           movementBounds: { min: -20, max: 20 },
           movementInterval: 2.8,
@@ -129,10 +130,34 @@ export const LEVELS = [
           movementIndicator: true
         },
         {
-          type: "slidingObstacle",
-          progress: 0.87,
+          type: "roadBlocker",
+          progress: 0.58,
+          pattern: "verticalSweep",
+          syncGroup: "synchronized-gates",
+          speed: 30,
+          movementBounds: { min: -20, max: 20 },
+          movementInterval: 2.8,
+          warningDuration: 1,
+          movementIndicator: true
+        },
+        {
+          type: "trafficBarrier",
+          progress: 0.77,
+          pattern: "horizontalSweep",
+          direction: -1,
+          syncGroup: "alternating-gates",
+          speed: 30,
+          movementBounds: { min: -20, max: 20 },
+          movementInterval: 2.8,
+          warningDuration: 1,
+          movementIndicator: true
+        },
+        {
+          type: "roadBlocker",
+          progress: 0.86,
           pattern: "alternatingSlide",
           direction: -1,
+          syncGroup: "alternating-gates",
           speed: 32,
           movementBounds: { min: -25, max: 25 },
           movementInterval: 1.25,
@@ -142,10 +167,36 @@ export const LEVELS = [
       ],
       dynamicTypes: []
     },
+    challengeSequences: [
+      {
+        id: "cross-axis",
+        label: "CROSS-AXIS GATES",
+        instruction: "READ THE HORIZONTAL + VERTICAL GAPS",
+        startProgress: 0.05,
+        checkpointId: "split-one",
+        points: 350
+      },
+      {
+        id: "synchronized",
+        label: "SYNCHRONIZED GATES",
+        instruction: "TIME THE LINKED MOVEMENT AND FREEZE",
+        startProgress: 0.4,
+        checkpointId: "split-two",
+        points: 400
+      },
+      {
+        id: "alternating",
+        label: "ALTERNATING SLALOM",
+        instruction: "FOLLOW THE CHANGING SAFE PASSAGE",
+        startProgress: 0.72,
+        checkpointId: "split-three",
+        points: 450
+      }
+    ],
     checkpoints: [
-      { id: "split-one", progress: 0.25, label: "SPLIT 1" },
-      { id: "split-two", progress: 0.5, label: "SPLIT 2" },
-      { id: "split-three", progress: 0.75, label: "SPLIT 3" }
+      { id: "split-one", progress: 0.38, label: "SEQUENCE 1" },
+      { id: "split-two", progress: 0.7, label: "SEQUENCE 2" },
+      { id: "split-three", progress: 0.94, label: "SEQUENCE 3" }
     ],
     freezePowerUps: [
       { progress: 0.05, laneOffset: 14 },

@@ -57,6 +57,8 @@ export class RacingGame {
     this.checkpointManager = null;
     this.trainingState = null;
     this.trainingResult = null;
+    this.challengeState = null;
+    this.challengeResult = null;
     this.trainingNotice = "";
     this.trainingNoticeRemaining = 0;
     this.menuNotice = "";
@@ -119,6 +121,19 @@ export class RacingGame {
       }
       : null;
     this.trainingResult = null;
+    this.challengeState = this.level.challengeSequences
+      ? {
+        sequences: this.level.challengeSequences.map((sequence) => ({
+          ...sequence,
+          completed: false,
+          freezeActivated: false,
+          collisions: 0,
+          successful: false
+        })),
+        currentIndex: 0
+      }
+      : null;
+    this.challengeResult = null;
     this.trainingNotice = "";
     this.trainingNoticeRemaining = 0;
     const startPosition = this.level.startPosition || { x: 290, y: 435, angle: 0 };
@@ -284,6 +299,12 @@ export class RacingGame {
       );
       reachedCheckpoints.forEach((checkpoint) => this.onCheckpoint(checkpoint));
       this.updateTrainingObjectives(dt, freezeEvents);
+      this.updateChallengeProgress(
+        previousTrackProgress,
+        reachedCheckpoints,
+        freezeEvents.activated,
+        collisionHits
+      );
 
       if (!this.level.practice && this.raceElapsed >= (this.level.timeLimit ?? 120)) {
         this.gameOverReason = "time";
@@ -321,7 +342,11 @@ export class RacingGame {
 
     if (state === GAME_STATES.LEVEL_COMPLETE) {
       if (input.wasPressed("Enter", "Space")) {
-        const canContinue = !this.level.tutorial || this.trainingResult?.successful;
+        const canContinue = this.level.tutorial
+          ? this.trainingResult?.successful
+          : this.level.challengeSequences
+            ? this.challengeResult?.successful
+            : true;
         if (canContinue && this.levelIndex < LEVELS.length - 1) {
           this.startRace(this.levelIndex + 1);
         } else if (canContinue) {
@@ -430,6 +455,53 @@ export class RacingGame {
     }
   }
 
+  updateChallengeProgress(progress, reachedCheckpoints, freezeActivated, collisionHits) {
+    if (!this.challengeState) return;
+
+    const sequence = this.challengeState.sequences[this.challengeState.currentIndex];
+    if (sequence) {
+      sequence.collisions += collisionHits;
+      const checkpoint = this.checkpointManager.checkpoints.find(
+        (item) => item.id === sequence.checkpointId
+      );
+      if (!checkpoint) {
+        throw new Error(`Challenge sequence ${sequence.id} has no matching checkpoint.`);
+      }
+      if (freezeActivated
+        && progress >= sequence.startProgress
+        && progress < checkpoint.progress) {
+        sequence.freezeActivated = true;
+        this.setTrainingNotice(`TIME FREEZE LOGGED · ${sequence.label}`, "#62dfff");
+      }
+    }
+
+    reachedCheckpoints.forEach((checkpoint) => {
+      const sequenceIndex = this.challengeState.sequences.findIndex(
+        (item) => item.checkpointId === checkpoint.id
+      );
+      if (sequenceIndex < 0) return;
+
+      const completedSequence = this.challengeState.sequences[sequenceIndex];
+      if (completedSequence.completed) return;
+      completedSequence.completed = true;
+      completedSequence.successful = completedSequence.freezeActivated;
+      this.challengeState.currentIndex = Math.max(
+        this.challengeState.currentIndex,
+        sequenceIndex + 1
+      );
+      const stateText = completedSequence.successful ? "SEQUENCE CLEAR" : "FREEZE MISSED";
+      this.setTrainingNotice(
+        `${stateText} · ${completedSequence.label}`,
+        completedSequence.successful ? "#d3fb64" : "#ffbd72"
+      );
+    });
+
+    if (this.challengeState.currentIndex === this.challengeState.sequences.length
+      && this.challengeState.sequences.every((item) => item.successful)) {
+      this.setTrainingNotice("ALL SEQUENCES CLEAR · REACH THE FINISH", "#d3fb64");
+    }
+  }
+
   setTrainingNotice(text, color) {
     this.trainingNotice = { text, color };
     this.trainingNoticeRemaining = 2;
@@ -447,7 +519,73 @@ export class RacingGame {
     return Math.max(0, objectivePoints + healthPoints - startingHealthPoints - collisionPenalty);
   }
 
+  getChallengeScoreBreakdown() {
+    const sequences = this.challengeState.sequences;
+    const sequencePoints = sequences.reduce(
+      (total, sequence) => total + (sequence.successful ? sequence.points : 0),
+      0
+    );
+    const cleanSequenceBonus = sequences.reduce(
+      (total, sequence) => total + (sequence.successful && sequence.collisions === 0 ? 100 : 0),
+      0
+    );
+    const checkpointPoints = sequences.filter((sequence) => sequence.completed).length * 50;
+    const healthPoints = this.damageManager.health * 100;
+    const timeBonus = Math.floor(
+      Math.max(0, (this.level.timeLimit ?? 120) - this.raceElapsed) * 2
+    );
+    const collisionPenalty = this.damageManager.collisionCount * 150;
+    const score = Math.max(
+      0,
+      sequencePoints + cleanSequenceBonus + checkpointPoints + healthPoints + timeBonus
+        - collisionPenalty
+    );
+    return {
+      score,
+      sequencePoints,
+      cleanSequenceBonus,
+      checkpointPoints,
+      healthPoints,
+      timeBonus,
+      collisionPenalty
+    };
+  }
+
+  completeChallengeLevel() {
+    const sequences = this.challengeState.sequences.map((sequence) => ({ ...sequence }));
+    const successful = sequences.every(
+      (sequence) => sequence.completed && sequence.successful
+    ) && this.damageManager.health > 0
+      && this.raceElapsed <= (this.level.timeLimit ?? 120);
+    const scoreDetails = this.getChallengeScoreBreakdown();
+    const stars = successful
+      ? scoreDetails.score >= 1900 ? 3 : scoreDetails.score >= 1500 ? 2 : 1
+      : 0;
+    this.challengeResult = {
+      successful,
+      ...scoreDetails,
+      stars,
+      health: this.damageManager.health,
+      maxHealth: this.damageManager.maxHealth,
+      collisions: this.damageManager.collisionCount,
+      elapsed: this.raceElapsed,
+      timeLimit: this.level.timeLimit,
+      sequences
+    };
+    if (successful) {
+      this.progressManager.recordLevelCompletion(this.levelIndex, this.challengeResult);
+    }
+    this.setTrainingNotice(
+      successful ? "CHALLENGE COMPLETE" : "SEQUENCES INCOMPLETE - REPLAY TO UNLOCK LEVEL 3",
+      successful ? "#d3fb64" : "#ffbd72"
+    );
+  }
+
   completeLevel() {
+    if (this.challengeState) {
+      this.completeChallengeLevel();
+      return;
+    }
     if (!this.trainingState) {
       const score = Math.max(
         0,
@@ -585,6 +723,9 @@ export class RacingGame {
         this.getTrainingScore()
       );
     }
+    if (state === GAME_STATES.PLAYING && this.challengeState) {
+      renderer.drawChallengeSequence(this.challengeState);
+    }
     if (this.trainingNoticeRemaining > 0) {
       renderer.drawTrainingNotice(this.trainingNotice, this.trainingNoticeRemaining);
     }
@@ -603,6 +744,13 @@ export class RacingGame {
         renderer.drawTrainingResults(
           this.trainingResult,
           this.progressManager.getRecord(this.levelIndex)
+        );
+      } else if (this.challengeResult) {
+        renderer.drawChallengeResults(
+          this.challengeResult,
+          this.progressManager.getRecord(this.levelIndex),
+          this.level,
+          this.levelIndex
         );
       } else {
         const place = this.positionText();
