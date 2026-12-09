@@ -15,6 +15,7 @@ function __bundleRequire(id) {
 }
 
 __bundleFactories["src/audio/SoundEffects.js"] = function (__bundleExports) {
+  const SOUND_STORAGE_KEY = "neon-apex-sound";
   const SOUND_SEQUENCES = {
     freezeActivated: [420, 620, 920],
     freezeExpired: [820, 560, 360],
@@ -22,11 +23,35 @@ __bundleFactories["src/audio/SoundEffects.js"] = function (__bundleExports) {
   };
 
   class SoundEffects {
-    constructor() {
+    constructor(storage = globalThis.localStorage) {
+      if (!storage || typeof storage.getItem !== "function" || typeof storage.setItem !== "function") {
+        throw new Error("Neon Apex requires browser storage for sound settings.");
+      }
+      const savedSetting = storage.getItem(SOUND_STORAGE_KEY);
+      if (savedSetting !== null && savedSetting !== "on" && savedSetting !== "off") {
+        throw new Error("Saved Neon Apex sound setting is invalid.");
+      }
+
+      this.storage = storage;
+      this.enabled = savedSetting !== "off";
       this.context = null;
     }
 
+    setEnabled(enabled) {
+      if (typeof enabled !== "boolean") {
+        throw new TypeError("Sound setting must be a boolean.");
+      }
+      this.storage.setItem(SOUND_STORAGE_KEY, enabled ? "on" : "off");
+      this.enabled = enabled;
+      return this.enabled;
+    }
+
+    toggle() {
+      return this.setEnabled(!this.enabled);
+    }
+
     play(name) {
+      if (!this.enabled) return false;
       const frequencies = SOUND_SEQUENCES[name];
       if (!frequencies) throw new Error(`Unknown sound effect: ${name}`);
 
@@ -188,6 +213,9 @@ __bundleFactories["src/core/InputManager.js"] = function (__bundleExports) {
       this.keysDown = new Set();
       this.keysPressed = new Set();
       this.target = target;
+      this.pointerX = -1;
+      this.pointerY = -1;
+      this.pointerPressed = false;
 
       this.handleKeyDown = (event) => {
         if (PREVENT_DEFAULT_KEYS.has(event.code)) event.preventDefault();
@@ -202,12 +230,26 @@ __bundleFactories["src/core/InputManager.js"] = function (__bundleExports) {
       this.handleBlur = () => {
         this.keysDown.clear();
         this.keysPressed.clear();
+        this.pointerPressed = false;
+      };
+      this.updatePointer = (event) => {
+        const bounds = this.target.getBoundingClientRect();
+        if (bounds.width <= 0 || bounds.height <= 0) return;
+        this.pointerX = (event.clientX - bounds.left) * 1000 / bounds.width;
+        this.pointerY = (event.clientY - bounds.top) * 600 / bounds.height;
+      };
+      this.handlePointerMove = (event) => this.updatePointer(event);
+      this.handlePointerDown = (event) => {
+        this.updatePointer(event);
+        this.pointerPressed = true;
+        this.target.focus();
       };
 
       window.addEventListener("keydown", this.handleKeyDown);
       window.addEventListener("keyup", this.handleKeyUp);
       window.addEventListener("blur", this.handleBlur);
-      this.target.addEventListener("pointerdown", () => this.target.focus());
+      this.target.addEventListener("pointermove", this.handlePointerMove);
+      this.target.addEventListener("pointerdown", this.handlePointerDown);
     }
 
     isDown(...codes) {
@@ -218,14 +260,23 @@ __bundleFactories["src/core/InputManager.js"] = function (__bundleExports) {
       return codes.some((code) => this.keysPressed.has(code));
     }
 
+    pointerWasPressed(x, y, width, height) {
+      return this.pointerPressed
+        && this.pointerX >= x && this.pointerX <= x + width
+        && this.pointerY >= y && this.pointerY <= y + height;
+    }
+
     endFrame() {
       this.keysPressed.clear();
+      this.pointerPressed = false;
     }
 
     destroy() {
       window.removeEventListener("keydown", this.handleKeyDown);
       window.removeEventListener("keyup", this.handleKeyUp);
       window.removeEventListener("blur", this.handleBlur);
+      this.target.removeEventListener("pointermove", this.handlePointerMove);
+      this.target.removeEventListener("pointerdown", this.handlePointerDown);
     }
   }
 
@@ -2422,6 +2473,7 @@ __bundleFactories["src/game/RacingGame.js"] = function (__bundleExports) {
       this.states = new StateManager();
       this.levelIndex = 0;
       this.menuIndex = 0;
+      this.menuScreen = "home";
       this.elapsed = 0;
       this.raceElapsed = 0;
       this.lap = 1;
@@ -2576,19 +2628,65 @@ __bundleFactories["src/game/RacingGame.js"] = function (__bundleExports) {
       if (!input.wasPressed("KeyH") && !input.isDown("KeyH")) {
         this.debugToggleLatched = false;
       }
+      if (input.wasPressed("KeyM")) this.toggleSound();
       if (this.states.currentName !== GAME_STATES.PAUSED) this.elapsed += dt;
       this.states.update(dt, input);
     }
 
     updateState(state, dt, input) {
       if (state === GAME_STATES.MENU) {
+        if (this.isPointerPressed(input, 780, 28, 190, 42)) {
+          this.toggleSound();
+          return;
+        }
+        if (this.menuScreen === "home") {
+          if (input.wasPressed("Enter", "Space")
+            || this.isPointerPressed(input, 350, 482, 300, 56)) {
+            this.menuScreen = "levels";
+            this.menuNoticeRemaining = 0;
+            return;
+          }
+          const quickStartKey = ["Digit1", "Digit2", "Digit3", "Digit4"]
+            .find((code) => input.wasPressed(code));
+          if (quickStartKey) {
+            const levelIndex = Number(quickStartKey.slice(-1)) - 1;
+            this.menuIndex = levelIndex;
+            this.startRace(levelIndex);
+          }
+          return;
+        }
+        if (input.wasPressed("Escape")
+          || this.isPointerPressed(input, 190, 503, 210, 44)) {
+          this.menuScreen = "home";
+          this.menuNoticeRemaining = 0;
+          return;
+        }
+        const cardWidth = 192;
+        const cardGap = 15;
+        const cardStartX = (1000 - (cardWidth * LEVELS.length + cardGap * (LEVELS.length - 1))) / 2;
+        for (let index = 0; index < LEVELS.length; index += 1) {
+          const cardX = cardStartX + index * (cardWidth + cardGap);
+          if (!this.isPointerPressed(input, cardX, 220, cardWidth, 150)) continue;
+          this.menuIndex = index;
+          this.levelIndex = index;
+          if (!this.progressManager.isLevelUnlocked(index)) {
+            this.menuNotice = `COMPLETE LEVEL ${index} TO UNLOCK THIS TRACK`;
+            this.menuNoticeRemaining = 2.5;
+          } else {
+            this.menuNoticeRemaining = 0;
+          }
+          return;
+        }
         if (input.wasPressed("ArrowLeft", "KeyA")) {
           this.moveMenuSelection(-1);
         }
         if (input.wasPressed("ArrowRight", "KeyD")) {
           this.moveMenuSelection(1);
         }
-        if (input.wasPressed("Enter", "Space")) this.startRace(this.menuIndex);
+        if (input.wasPressed("Enter", "Space")
+          || this.isPointerPressed(input, 350, 415, 300, 58)) {
+          this.startRace(this.menuIndex);
+        }
         if (input.wasPressed("Digit1", "Digit2", "Digit3", "Digit4")) {
           const key = ["Digit1", "Digit2", "Digit3", "Digit4"].find((code) => input.wasPressed(code));
           this.startRace(Number(key.slice(-1)) - 1);
@@ -2597,7 +2695,10 @@ __bundleFactories["src/game/RacingGame.js"] = function (__bundleExports) {
       }
 
       if (state === GAME_STATES.LEVEL_INTRO) {
-        if (input.wasPressed("Enter", "Space")) this.changeState(GAME_STATES.PLAYING);
+        if (input.wasPressed("Enter", "Space")
+          || this.isPointerPressed(input, 350, 388, 300, 48)) {
+          this.changeState(GAME_STATES.PLAYING);
+        }
         if (input.wasPressed("Escape")) this.changeState(GAME_STATES.MENU);
         return;
       }
@@ -2730,34 +2831,100 @@ __bundleFactories["src/game/RacingGame.js"] = function (__bundleExports) {
       }
 
       if (state === GAME_STATES.PAUSED) {
-        if (input.wasPressed("Escape", "KeyP", "Enter", "Space")) this.changeState(GAME_STATES.PLAYING);
-        if (input.wasPressed("KeyR")) this.startRace(this.levelIndex);
-        if (input.wasPressed("KeyQ")) this.changeState(GAME_STATES.MENU);
+        if (input.wasPressed("Escape", "KeyP", "Enter", "Space")
+          || this.isPointerPressed(input, 345, 207, 310, 48)) {
+          this.changeState(GAME_STATES.PLAYING);
+          return;
+        }
+        if (input.wasPressed("KeyR")
+          || this.isPointerPressed(input, 345, 268, 310, 48)) {
+          this.startRace(this.levelIndex);
+          return;
+        }
+        if (this.isPointerPressed(input, 345, 329, 310, 48)) {
+          this.toggleSound();
+          return;
+        }
+        if (input.wasPressed("KeyQ")
+          || this.isPointerPressed(input, 345, 390, 310, 48)) {
+          this.menuScreen = "levels";
+          this.changeState(GAME_STATES.MENU);
+        }
         return;
       }
 
       if (state === GAME_STATES.LEVEL_COMPLETE) {
-        if (input.wasPressed("Enter", "Space")) {
-          const canContinue = this.level.tutorial
-            ? this.trainingResult?.successful
-            : this.level.challengeSequences
-              ? this.challengeResult?.successful
-              : true;
+        const canContinue = this.level.tutorial
+          ? this.trainingResult?.successful
+          : this.level.challengeSequences
+            ? this.challengeResult?.successful
+            : true;
+        if (input.wasPressed("KeyR")
+          || this.isPointerPressed(input, 205, 405, 250, 58)) {
+          this.startRace(this.levelIndex);
+          return;
+        }
+        if (input.wasPressed("Enter", "Space")
+          || this.isPointerPressed(input, 545, 405, 250, 58)) {
           if (canContinue && this.levelIndex < LEVELS.length - 1) {
             this.startRace(this.levelIndex + 1);
           } else if (canContinue) {
+            this.menuScreen = "levels";
             this.changeState(GAME_STATES.MENU);
           }
+          return;
         }
-        if (input.wasPressed("KeyR")) this.startRace(this.levelIndex);
-        if (input.wasPressed("Escape")) this.changeState(GAME_STATES.MENU);
+        if (input.wasPressed("Escape")
+          || this.isPointerPressed(input, 400, 468, 200, 42)) {
+          this.menuScreen = "levels";
+          this.changeState(GAME_STATES.MENU);
+        }
         return;
       }
 
       if (state === GAME_STATES.GAME_OVER) {
-        if (input.wasPressed("Enter", "Space", "KeyR")) this.startRace(this.levelIndex);
-        if (input.wasPressed("Escape")) this.changeState(GAME_STATES.MENU);
+        if (input.wasPressed("Enter", "Space", "KeyR")
+          || this.isPointerPressed(input, 250, 396, 220, 54)) {
+          this.startRace(this.levelIndex);
+          return;
+        }
+        if (input.wasPressed("Escape")
+          || this.isPointerPressed(input, 500, 396, 220, 54)) {
+          this.menuScreen = "levels";
+          this.changeState(GAME_STATES.MENU);
+          return;
+        }
+        if (this.isPointerPressed(input, 380, 464, 240, 46)) {
+          this.menuScreen = "home";
+          this.changeState(GAME_STATES.MENU);
+        }
       }
+    }
+
+    isPointerPressed(input, x, y, width, height) {
+      return input.pointerWasPressed?.(x, y, width, height) === true;
+    }
+
+    toggleSound() {
+      return this.soundEffects.toggle();
+    }
+
+    getPlayerStats() {
+      const records = LEVELS.map((_, index) => this.progressManager.getRecord(index));
+      const completedLevels = records.filter(Boolean).length;
+      const totalStars = records.reduce((total, record) => total + (record?.stars || 0), 0);
+      const totalBestScore = records.reduce((total, record) => total + (record?.bestScore || 0), 0);
+      return {
+        completedLevels,
+        totalStars,
+        totalBestScore,
+        availableLevels: Math.min(LEVELS.length, this.progressManager.data.highestUnlockedLevel + 1),
+        achievements: [
+          { title: "FIRST FINISH", unlocked: completedLevels >= 1 },
+          { title: "STAR COLLECTOR", unlocked: totalStars >= 6 },
+          { title: "CAMPAIGN CHAMPION", unlocked: completedLevels === LEVELS.length }
+        ]
+      };
     }
 
     moveMenuSelection(direction) {
@@ -2917,6 +3084,17 @@ __bundleFactories["src/game/RacingGame.js"] = function (__bundleExports) {
       return Math.max(0, objectivePoints + healthPoints - startingHealthPoints - collisionPenalty);
     }
 
+    getCurrentScore() {
+      if (this.trainingState) return this.getTrainingScore();
+      if (this.challengeState) return this.getChallengeScoreBreakdown().score;
+      if (!this.damageManager) return 0;
+      const healthScore = this.damageManager.health / this.damageManager.maxHealth * 1000;
+      return Math.max(
+        0,
+        Math.round(healthScore - this.damageManager.collisionCount * TRAINING_COLLISION_PENALTY)
+      );
+    }
+
     getChallengeScoreBreakdown() {
       const sequences = this.challengeState.sequences;
       const sequencePoints = sequences.reduce(
@@ -3030,6 +3208,7 @@ __bundleFactories["src/game/RacingGame.js"] = function (__bundleExports) {
         successful,
         score,
         stars,
+        achievementStatus: successful ? "TRAINING GRAD" : "NOT EARNED",
         health: this.damageManager.health,
         maxHealth: this.damageManager.maxHealth,
         collisions: this.damageManager.collisionCount,
@@ -3158,7 +3337,7 @@ __bundleFactories["src/game/RacingGame.js"] = function (__bundleExports) {
           shadowBlur: 24
         });
       }
-      if (state === GAME_STATES.PAUSED) this.renderOverlay(renderer, "PAUSED", "ESC / ENTER  RESUME     ·     R  RESTART     ·     Q  MENU");
+      if (state === GAME_STATES.PAUSED) this.renderPauseMenu(renderer);
       if (state === GAME_STATES.LEVEL_COMPLETE) {
         if (this.trainingResult) {
           renderer.drawTrainingResults(
@@ -3179,8 +3358,7 @@ __bundleFactories["src/game/RacingGame.js"] = function (__bundleExports) {
         }
       }
       if (state === GAME_STATES.GAME_OVER) {
-        const title = this.gameOverReason === "damage" ? "KART WRECKED" : "TIME EXPIRED";
-        this.renderOverlay(renderer, title, "ENTER / R  TRY AGAIN     ·     ESC  TRACK SELECT");
+        this.renderGameOver(renderer);
       }
     }
 
@@ -3195,84 +3373,307 @@ __bundleFactories["src/game/RacingGame.js"] = function (__bundleExports) {
       ctx.fillRect(0, 0, 1000, 600);
       ctx.restore();
 
-      renderer.drawText("NEON", 500, 127, { size: 74, weight: 900, color: "#f0f3e8" });
-      renderer.drawText("APEX", 500, 193, { size: 66, weight: 900, color: level.accent, shadow: level.accent, shadowBlur: 20 });
-      renderer.drawText("PICK A TRACK  ·  LIGHT UP THE GRID", 500, 238, {
-        size: 12,
+      renderer.drawButton(780, 28, 190, 42, `SOUND  ${this.soundEffects.enabled ? "ON" : "OFF"}`, {
+        accent: this.soundEffects.enabled ? level.accent : "#ffbd72"
+      });
+      if (this.menuScreen === "home") {
+        this.renderHomeMenu(renderer);
+        return;
+      }
+      this.renderLevelSelection(renderer);
+    }
+
+    renderHomeMenu(renderer) {
+      const stats = this.getPlayerStats();
+      renderer.drawText("ARCADE CAMPAIGN", 500, 69, {
+        size: 10,
+        color: "#c5d0c5",
+        font: "'DM Mono', Consolas, monospace",
+        weight: 500
+      });
+      renderer.drawText("NEON", 500, 123, { size: 64, weight: 900, color: "#f0f3e8" });
+      renderer.drawText("APEX", 500, 181, {
+        size: 58,
+        weight: 900,
+        color: this.level.accent,
+        shadow: this.level.accent,
+        shadowBlur: 18
+      });
+      renderer.drawText("FOUR TRACKS. ONE GRID. YOUR LEGACY.", 500, 216, {
+        size: 11,
         color: "#c5d0c5",
         font: "'DM Mono', Consolas, monospace",
         weight: 400
       });
 
+      renderer.drawPanel(175, 247, 650, 114, 0.9);
+      const statColumns = [
+        { x: 255, label: "LEVELS CLEARED", value: `${stats.completedLevels} / ${LEVELS.length}` },
+        { x: 420, label: "TOTAL STARS", value: `${stats.totalStars} / ${LEVELS.length * 3}` },
+        { x: 585, label: "BEST SCORE", value: stats.totalBestScore.toLocaleString("en-US") },
+        { x: 750, label: "UNLOCKED", value: `${stats.availableLevels} / ${LEVELS.length}` }
+      ];
+      statColumns.forEach((stat) => {
+        renderer.drawText(stat.label, stat.x, 276, {
+          size: 7,
+          color: "#9eaaa0",
+          font: "'DM Mono', Consolas, monospace",
+          weight: 400
+        });
+        renderer.drawText(stat.value, stat.x, 319, {
+          size: 24,
+          color: this.level.accent,
+          weight: 700
+        });
+      });
+
+      renderer.drawText("CAREER ACHIEVEMENTS", 500, 388, {
+        size: 9,
+        color: "#c5d0c5",
+        font: "'DM Mono', Consolas, monospace",
+        weight: 500
+      });
+      stats.achievements.forEach((achievement, index) => {
+        const x = 150 + index * 235;
+        renderer.drawPanel(x, 405, 220, 54, achievement.unlocked ? 0.92 : 0.58);
+        renderer.drawText(achievement.title, x + 110, 423, {
+          size: 10,
+          color: achievement.unlocked ? this.level.accent : "#77837a",
+          font: "'DM Mono', Consolas, monospace",
+          weight: 500
+        });
+        renderer.drawText(achievement.unlocked ? "UNLOCKED" : "LOCKED", x + 110, 443, {
+          size: 7,
+          color: achievement.unlocked ? "#dce5d2" : "#68736b",
+          font: "'DM Mono', Consolas, monospace",
+          weight: 400
+        });
+      });
+      if (this.menuNoticeRemaining > 0) {
+        renderer.drawText(this.menuNotice, 500, 469, {
+          size: 8,
+          color: "#ffbd72",
+          font: "'DM Mono', Consolas, monospace",
+          weight: 500
+        });
+      }
+      renderer.drawButton(350, 482, 300, 56, "START GAME", {
+        accent: this.level.accent,
+        selected: true
+      });
+      renderer.drawText("ENTER  ·  START GAME     M  ·  SOUND SETTINGS", 500, 566, {
+        size: 8,
+        color: "#a9b5aa",
+        font: "'DM Mono', Consolas, monospace",
+        weight: 400
+      });
+    }
+
+    renderLevelSelection(renderer) {
+      const { ctx } = renderer;
+      const level = this.level;
+      const stats = this.getPlayerStats();
+      renderer.drawText("SELECT YOUR TRACK", 500, 103, {
+        size: 32,
+        color: "#f0f3e8"
+      });
+      renderer.drawText(
+        `CAREER  ${stats.completedLevels}/${LEVELS.length} COMPLETE  ·  ${stats.totalStars}/${LEVELS.length * 3} STARS  ·  BEST ${stats.totalBestScore.toLocaleString("en-US")}`,
+        500,
+        143,
+        {
+          size: 8,
+          color: "#b8c2b9",
+          font: "'DM Mono', Consolas, monospace",
+          weight: 400
+        }
+      );
+
       const cardWidth = 192;
-      const gap = 15;
-      const startX = (1000 - (cardWidth * LEVELS.length + gap * (LEVELS.length - 1))) / 2;
+      const cardGap = 15;
+      const startX = (1000 - (cardWidth * LEVELS.length + cardGap * (LEVELS.length - 1))) / 2;
       LEVELS.forEach((item, index) => {
-        const x = startX + index * (cardWidth + gap);
+        const x = startX + index * (cardWidth + cardGap);
         const selected = index === this.menuIndex;
         const unlocked = this.progressManager.isLevelUnlocked(index);
         const record = this.progressManager.getRecord(index);
-        renderer.drawPanel(x, 310, cardWidth, 112, selected ? 0.95 : 0.76);
+        renderer.drawPanel(x, 220, cardWidth, 150, selected ? 0.95 : 0.76);
         ctx.save();
-        ctx.strokeStyle = selected && unlocked ? item.accent : "rgba(255,255,255,0.1)";
+        ctx.strokeStyle = selected
+          ? unlocked ? item.accent : "#ffbd72"
+          : "rgba(255,255,255,0.1)";
         ctx.lineWidth = selected ? 2 : 1;
         ctx.beginPath();
-        ctx.roundRect(x, 310, cardWidth, 112, 12);
+        ctx.roundRect(x, 220, cardWidth, 150, 12);
         ctx.stroke();
         ctx.restore();
-        renderer.drawText(`0${index + 1}`, x + 17, 332, {
-          size: 12,
+        renderer.drawText(`TRACK 0${index + 1}`, x + 14, 242, {
+          size: 8,
           align: "left",
           color: unlocked ? item.accent : "#6f7a72",
           font: "'DM Mono', Consolas, monospace",
           weight: 500
         });
-        renderer.drawText(item.name, x + cardWidth / 2, 365, {
-          size: item.name.length > 18 ? 14 : 20,
+        renderer.drawText(unlocked ? "UNLOCKED" : "LOCKED", x + cardWidth - 14, 242, {
+          size: 7,
+          align: "right",
+          color: unlocked ? "#b8c2b9" : "#ffbd72",
+          font: "'DM Mono', Consolas, monospace",
+          weight: 500
+        });
+        renderer.drawText(item.name, x + cardWidth / 2, 281, {
+          size: item.name.length > 18 ? 14 : 17,
           color: unlocked && selected ? "#f0f3e8" : "#77837a"
         });
-        renderer.drawText(`${item.laps} LAPS  ·  ${item.location}`, x + cardWidth / 2, 397, {
+        renderer.drawText(`${item.laps} LAPS  ·  ${item.location}`, x + cardWidth / 2, 313, {
           size: 8,
           color: unlocked ? "#9eaaa0" : "#68736b",
           font: "'DM Mono', Consolas, monospace",
           weight: 400
         });
         renderer.drawText(
-          !unlocked ? "LOCKED" : record ? `BEST ${record.bestScore}  ·  ${record.stars} STARS` : "AVAILABLE",
+          !unlocked
+            ? `CLEAR LEVEL ${index} TO UNLOCK`
+            : record
+              ? `BEST ${record.bestScore.toLocaleString("en-US")}  ·  ${record.stars} STARS`
+              : "NEW TRACK  ·  NO RECORD",
           x + cardWidth / 2,
-          412,
+          345,
           {
-            size: 7,
+            size: !unlocked ? 6 : 7,
             color: unlocked ? item.accent : "#ffbd72",
             font: "'DM Mono', Consolas, monospace",
             weight: 500
           }
         );
       });
-
       if (this.menuNoticeRemaining > 0) {
-        renderer.drawText(this.menuNotice, 500, 445, {
-          size: 9,
+        renderer.drawText(this.menuNotice, 500, 389, {
+          size: 8,
           color: "#ffbd72",
           font: "'DM Mono', Consolas, monospace",
           weight: 500
         });
       }
-      renderer.drawText("←  →  SELECT TRACK", 500, 466, {
-        size: 10,
-        color: "#c5d0c5",
+      const unlocked = this.progressManager.isLevelUnlocked(this.menuIndex);
+      renderer.drawButton(
+        350,
+        415,
+        300,
+        58,
+        unlocked
+          ? `START LEVEL 0${this.menuIndex + 1}  ·  ${level.tutorial ? "TRAINING" : "RACE"}`
+          : `LEVEL 0${this.menuIndex + 1}  ·  LOCKED`,
+        {
+          accent: unlocked ? level.accent : "#ffbd72",
+          disabled: !unlocked,
+          selected: unlocked
+        }
+      );
+      renderer.drawButton(190, 503, 210, 44, "BACK TO MAIN MENU", {
+        accent: "#dce5d2"
+      });
+      renderer.drawText("CLICK A TRACK OR USE  ←  →  ·  ENTER TO START  ·  ESC TO GO BACK", 500, 568, {
+        size: 7,
+        color: "#a9b5aa",
         font: "'DM Mono', Consolas, monospace",
         weight: 400
       });
-      renderer.drawPanel(352, 493, 296, 50, 0.95);
-      renderer.drawText(`ENTER  /  SPACE  —  START ${level.tutorial ? "TRAINING" : "RACE"}`, 500, 518, {
-        size: 13,
-        color: level.accent,
-        font: "'DM Mono', Consolas, monospace",
-        weight: 500
+    }
+
+    renderPauseMenu(renderer) {
+      const { ctx } = renderer;
+      ctx.save();
+      ctx.fillStyle = "rgba(10, 15, 16, 0.76)";
+      ctx.fillRect(0, 0, 1000, 600);
+      ctx.restore();
+      renderer.drawPanel(240, 125, 520, 360, 0.97);
+      renderer.drawText("RACE PAUSED", 500, 165, {
+        size: 38,
+        color: this.level.accent
       });
-      renderer.drawText("1 — 4  SELECT UNLOCKED TRACKS  ·  COMPLETE LEVELS TO UNLOCK MORE", 500, 565, {
+      renderer.drawText(`${this.level.name.toUpperCase()}  ·  LAP ${this.lap}/${this.level.laps}`, 500, 190, {
+        size: 8,
+        color: "#b8c2b9",
+        font: "'DM Mono', Consolas, monospace",
+        weight: 400
+      });
+      renderer.drawButton(345, 207, 310, 48, "RESUME RACE", {
+        accent: this.level.accent,
+        selected: true
+      });
+      renderer.drawButton(345, 268, 310, 48, "RESTART LEVEL", {
+        accent: "#f0f3e8"
+      });
+      renderer.drawButton(
+        345,
+        329,
+        310,
+        48,
+        `SOUND SETTINGS  ·  ${this.soundEffects.enabled ? "ON" : "OFF"}`,
+        { accent: this.soundEffects.enabled ? "#9deeff" : "#ffbd72" }
+      );
+      renderer.drawButton(345, 390, 310, 48, "LEVEL SELECT", {
+        accent: "#dce5d2"
+      });
+      renderer.drawText("ESC / P  RESUME   ·   R  RESTART   ·   Q  LEVEL SELECT   ·   M  SOUND", 500, 466, {
+        size: 7,
+        color: "#a9b5aa",
+        font: "'DM Mono', Consolas, monospace",
+        weight: 400
+      });
+    }
+
+    renderGameOver(renderer) {
+      const { ctx } = renderer;
+      ctx.save();
+      ctx.fillStyle = "rgba(10, 15, 16, 0.8)";
+      ctx.fillRect(0, 0, 1000, 600);
+      ctx.restore();
+      renderer.drawPanel(190, 100, 620, 420, 0.97);
+      renderer.drawText(this.gameOverReason === "damage" ? "KART WRECKED" : "TIME EXPIRED", 500, 151, {
+        size: 40,
+        color: "#ffbd72"
+      });
+      renderer.drawText(`LEVEL 0${this.levelIndex + 1}  ·  LAP ${Math.min(this.lap, this.level.laps)} / ${this.level.laps}`, 500, 192, {
         size: 9,
+        color: "#b8c2b9",
+        font: "'DM Mono', Consolas, monospace",
+        weight: 400
+      });
+      renderer.drawText(`SCORE  ${this.getCurrentScore().toLocaleString("en-US")}`, 500, 240, {
+        size: 22,
+        color: this.level.accent
+      });
+      renderer.drawText(
+        `HEALTH  ${Math.ceil(this.damageManager.health)}/${this.damageManager.maxHealth}  ·  HITS  ${this.damageManager.collisionCount}`,
+        500,
+        272,
+        {
+          size: 9,
+          color: "#dce5d2",
+          font: "'DM Mono', Consolas, monospace",
+          weight: 400
+        }
+      );
+      renderer.drawText(`RACE TIME  ${this.formatTime(this.raceElapsed)}`, 500, 298, {
+        size: 9,
+        color: "#a9b5aa",
+        font: "'DM Mono', Consolas, monospace",
+        weight: 400
+      });
+      renderer.drawButton(250, 396, 220, 54, "RESTART LEVEL", {
+        accent: this.level.accent,
+        selected: true
+      });
+      renderer.drawButton(500, 396, 220, 54, "LEVEL SELECT", {
+        accent: "#dce5d2"
+      });
+      renderer.drawButton(380, 464, 240, 46, "MAIN MENU", {
+        accent: "#dce5d2"
+      });
+      renderer.drawText("ENTER / R  RESTART   ·   ESC  LEVEL SELECT   ·   M  SOUND", 500, 536, {
+        size: 7,
         color: "#a9b5aa",
         font: "'DM Mono', Consolas, monospace",
         weight: 400
@@ -3347,11 +3748,9 @@ __bundleFactories["src/game/RacingGame.js"] = function (__bundleExports) {
         font: "'DM Mono', Consolas, monospace",
         weight: 400
       });
-      renderer.drawText("ENTER / SPACE  —  START TRAINING", 500, 410, {
-        size: 14,
-        color: this.level.accent,
-        font: "'DM Mono', Consolas, monospace",
-        weight: 500
+      renderer.drawButton(350, 388, 300, 48, "START TRAINING", {
+        accent: this.level.accent,
+        selected: true
       });
     }
 
@@ -4008,6 +4407,32 @@ __bundleFactories["src/rendering/Renderer.js"] = function (__bundleExports) {
       ctx.restore();
     }
 
+    drawButton(x, y, width, height, label, {
+      accent = "#d3fb64",
+      disabled = false,
+      selected = false
+    } = {}) {
+      const { ctx } = this;
+      this.drawPanel(x, y, width, height, disabled ? 0.44 : selected ? 0.96 : 0.82);
+      ctx.save();
+      ctx.strokeStyle = disabled ? "rgba(255,255,255,0.12)" : accent;
+      ctx.lineWidth = selected ? 2 : 1;
+      if (selected) {
+        ctx.shadowColor = accent;
+        ctx.shadowBlur = 12;
+      }
+      ctx.beginPath();
+      ctx.roundRect(x, y, width, height, 10);
+      ctx.stroke();
+      ctx.restore();
+      this.drawText(label, x + width / 2, y + height / 2, {
+        size: height < 48 ? 8 : 11,
+        color: disabled ? "#758078" : accent,
+        font: "'DM Mono', Consolas, monospace",
+        weight: 500
+      });
+    }
+
     drawHud(game) {
       const { ctx } = this;
       const level = game.level;
@@ -4062,13 +4487,13 @@ __bundleFactories["src/rendering/Renderer.js"] = function (__bundleExports) {
         weight: 500
       });
 
-      this.drawPanel(391, 20, 218, 72, 0.86);
+      this.drawPanel(340, 20, 320, 84, 0.88);
       this.drawText(
         level.practice
           ? `PRACTICE  ·  LAP ${Math.min(game.lap, level.laps)} / ${level.laps}`
           : `LAP ${Math.min(game.lap, level.laps)} / ${level.laps}`,
         500,
-        42,
+        41,
         {
           size: 19,
           color: "#f0f3e8"
@@ -4076,12 +4501,12 @@ __bundleFactories["src/rendering/Renderer.js"] = function (__bundleExports) {
       );
       this.drawText(
         level.practice
-          ? `SCORE ${String(game.getTrainingScore()).padStart(4, "0")}  ·  HITS ${game.damageManager.collisionCount}`
-          : `POSITION  ${game.positionText()}  ·  HITS ${game.damageManager.collisionCount}`,
+          ? `SCORE ${game.getCurrentScore().toLocaleString("en-US")}  ·  HITS ${game.damageManager.collisionCount}`
+          : `SCORE ${game.getCurrentScore().toLocaleString("en-US")}  ·  POSITION ${game.positionText()}`,
         500,
-        68,
+        66,
         {
-          size: 11,
+          size: 9,
           color: "#b8c2b9",
           font: "'DM Mono', Consolas, monospace",
           weight: 400
@@ -4091,7 +4516,7 @@ __bundleFactories["src/rendering/Renderer.js"] = function (__bundleExports) {
         this.drawText(
           `CHECKPOINT ${game.checkpointManager.reachedCount}/${game.checkpointManager.checkpoints.length}`,
           500,
-          82,
+          86,
           {
             size: 8,
             color: "#b8c2b9",
@@ -4108,12 +4533,17 @@ __bundleFactories["src/rendering/Renderer.js"] = function (__bundleExports) {
         const checkpointText = checkpointCount > 0
           ? `  ·  CP ${game.checkpointManager.reachedCount}/${game.checkpointManager.checkpoints.length}`
           : "";
-        this.drawText(`TIME ${timeText}${checkpointText}`, 500, 82, {
-          size: 8,
-          color: timeRemaining <= 15 ? "#ff675f" : "#b8c2b9",
-          font: "'DM Mono', Consolas, monospace",
-          weight: 400
-        });
+        this.drawText(
+          `TIME ${timeText}  ·  HITS ${game.damageManager.collisionCount}${checkpointText}`,
+          500,
+          86,
+          {
+            size: 7,
+            color: timeRemaining <= 15 ? "#ff675f" : "#b8c2b9",
+            font: "'DM Mono', Consolas, monospace",
+            weight: 400
+          }
+        );
       }
 
       this.drawPanel(764, 20, 214, 84, 0.86);
@@ -4196,7 +4626,7 @@ __bundleFactories["src/rendering/Renderer.js"] = function (__bundleExports) {
         font: "'DM Mono', Consolas, monospace",
         weight: 400
       });
-      this.drawText("ESC  PAUSE", 958, 546, {
+      this.drawText("M  SOUND  ·  ESC  PAUSE", 958, 546, {
         size: 9,
         align: "right",
         color: "#d6dfd5",
@@ -4366,6 +4796,12 @@ __bundleFactories["src/rendering/Renderer.js"] = function (__bundleExports) {
           weight: 400
         }
       );
+      this.drawText(`ACHIEVEMENT  ${result.achievementStatus}`, 500, 254, {
+        size: 8,
+        color: result.successful ? "#d3fb64" : "#829087",
+        font: "'DM Mono', Consolas, monospace",
+        weight: 500
+      });
 
       result.objectives.forEach((objective, index) => {
         const state = !objective.completed
@@ -4394,23 +4830,19 @@ __bundleFactories["src/rendering/Renderer.js"] = function (__bundleExports) {
         });
       });
 
-      this.drawPanel(205, 405, 250, 58, 0.94);
-      this.drawText("R  RETRY LEVEL 1", 330, 434, {
-        size: 12,
-        color: "#dce5d2",
-        font: "'DM Mono', Consolas, monospace",
-        weight: 500
+      this.drawButton(205, 405, 250, 58, "R  RESTART LEVEL 01", {
+        accent: "#dce5d2"
       });
-      this.drawPanel(545, 405, 250, 58, result.successful ? 0.94 : 0.62);
-      this.drawText(
-        result.successful ? "ENTER  CONTINUE TO LEVEL 2" : "CONTINUE  LOCKED",
-        670,
-        434,
+      this.drawButton(
+        545,
+        405,
+        250,
+        58,
+        result.successful ? "ENTER  CONTINUE TO LEVEL 02" : "CONTINUE  LOCKED",
         {
-          size: 10,
-          color: result.successful ? "#d3fb64" : "#829087",
-          font: "'DM Mono', Consolas, monospace",
-          weight: 500
+          accent: result.successful ? "#d3fb64" : "#829087",
+          disabled: !result.successful,
+          selected: result.successful
         }
       );
       this.drawText("ESC  TRACK SELECT", 500, 489, {
@@ -4521,25 +4953,21 @@ __bundleFactories["src/rendering/Renderer.js"] = function (__bundleExports) {
         }
       );
 
-      this.drawPanel(205, 405, 250, 58, 0.94);
-      this.drawText(`R  RETRY LEVEL ${levelIndex + 1}`, 330, 434, {
-        size: 12,
-        color: "#dce5d2",
-        font: "'DM Mono', Consolas, monospace",
-        weight: 500
+      this.drawButton(205, 405, 250, 58, `R  RESTART LEVEL 0${levelIndex + 1}`, {
+        accent: "#dce5d2"
       });
-      this.drawPanel(545, 405, 250, 58, result.successful ? 0.94 : 0.62);
-      this.drawText(
+      this.drawButton(
+        545,
+        405,
+        250,
+        58,
         result.successful
-          ? levelIndex < 3 ? `ENTER  CONTINUE TO LEVEL ${levelIndex + 2}` : "ENTER  TRACK SELECT"
+          ? levelIndex < 3 ? `ENTER  CONTINUE TO LEVEL 0${levelIndex + 2}` : "ENTER  TRACK SELECT"
           : "CONTINUE  LOCKED",
-        670,
-        434,
         {
-          size: 10,
-          color: result.successful ? level.accent : "#829087",
-          font: "'DM Mono', Consolas, monospace",
-          weight: 500
+          accent: result.successful ? level.accent : "#829087",
+          disabled: !result.successful,
+          selected: result.successful
         }
       );
       this.drawText("ESC  TRACK SELECT", 500, 489, {

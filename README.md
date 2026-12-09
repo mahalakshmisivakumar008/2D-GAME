@@ -53,9 +53,11 @@ Then open `http://localhost:8000` in a modern browser.
 - **Escape / P:** pause or resume
 - **R:** restart the current race
 - **Q:** return to track selection while paused
-- **Left / Right:** choose a track in the menu
+- **Left / Right:** choose an unlocked track in level selection
 - **1–4:** quick-start an unlocked track from the menu
-- **Enter / Space:** start training, continue after a successful result, or retry after game over
+- **Enter / Space:** open level selection, start a selected level, continue after a successful result, or retry after game over
+- **M:** toggle sound effects; the setting is saved in browser storage
+- **Mouse / touch:** activate menu, track-selection, pause, and result-screen buttons
 - **Escape on result screens:** return to track selection
 
 ## Project layout
@@ -99,4 +101,8 @@ limit or rival karts. Its intro and sequential driving, observation, Time Freeze
 collision-avoidance, and finish-line objectives appear in the HUD. Checkpoints,
 health, hits, and score are tracked through the run. The completion screen
 displays objective results, health, score, and stars, and offers retry or
-continue. Level unlocks and best scores persist in browser local storage.
+continue. Level unlocks, best scores, stars, career statistics, and derived
+achievement badges persist through the progress record in browser local
+storage. The sound preference is stored separately so changing it never resets
+campaign progress. The main menu opens a dedicated track-selection screen; pause
+and game-over screens provide clickable resume, restart, and navigation buttons.
