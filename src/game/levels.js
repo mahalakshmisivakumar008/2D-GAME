@@ -351,51 +351,127 @@ export const LEVELS = [
     ]
   },
   {
-    name: "Midnight Metro",
-    location: "NOVA CITY",
-    surface: "#302d43",
-    infield: "#51416a",
-    accent: "#d78cff",
-    sky: "#211b35",
-    turnOutset: 175,
+    name: "Ultimate Time Freeze Challenge",
+    location: "NEON GRID",
+    surface: "#182747",
+    infield: "#101b35",
+    accent: "#79f5ff",
+    sky: "#090f26",
+    turnOutset: 120,
+    trackWidth: 78,
     grip: 0.92,
     rivalPace: 0.96,
     laps: 4,
+    timeLimit: 90,
+    healthDisplay: "points",
+    damage: {
+      maxHealth: 2,
+      damagePerHit: 1
+    },
+    damageOnWallContact: true,
+    timeFreeze: {
+      duration: 2,
+      cooldown: 10,
+      maxCharges: 3,
+      startingCharges: 3,
+      unlimitedCharges: false
+    },
     obstacles: {
       difficulty: "expert",
+      maxActive: 8,
+      speedMultiplier: 1.45,
       layout: [
-        { type: "roadBlocker", progress: 0.12 },
         {
-          type: "slidingObstacle",
-          progress: 0.26,
-          pattern: "pathSweep",
-          syncGroup: "metro-wave"
+          type: "roadBlocker",
+          progress: 0.08,
+          pattern: "horizontalSweep",
+          speed: 58,
+          movementBounds: { min: -34, max: 34 },
+          movementInterval: 1.45,
+          warningDuration: 0.75,
+          movementIndicator: true
+        },
+        {
+          type: "trafficBarrier",
+          progress: 0.17,
+          pattern: "verticalSweep",
+          speed: 56,
+          movementBounds: { min: -32, max: 32 },
+          movementInterval: 1.4,
+          warningDuration: 0.75,
+          movementIndicator: true
         },
         {
           type: "rotatingBarrier",
-          progress: 0.4,
+          progress: 0.27,
           pattern: "rotatingSweep",
-          syncGroup: "metro-wave"
+          rotationSpeed: 3.1,
+          movementInterval: 1.1,
+          warningDuration: 0.8,
+          movementIndicator: true
         },
-        { type: "trafficBarrier", progress: 0.55 },
         {
           type: "slidingObstacle",
-          progress: 0.69,
+          progress: 0.36,
           pattern: "pathSweep",
-          phaseOffset: 2.1,
-          syncGroup: "metro-wave"
+          speed: 52,
+          movementInterval: 1.25,
+          warningDuration: 0.7,
+          movementIndicator: true
         },
         {
-          type: "rotatingBarrier",
-          progress: 0.78,
-          pattern: "rotatingSweep",
-          phaseOffset: 0.9,
-          syncGroup: "metro-wave"
+          type: "roadBlocker",
+          progress: 0.49,
+          pattern: "horizontalSweep",
+          syncGroup: "synchronized-overpass",
+          speed: 62,
+          movementBounds: { min: -30, max: 30 },
+          movementInterval: 1.35,
+          warningDuration: 0.8,
+          movementIndicator: true
+        },
+        {
+          type: "trafficBarrier",
+          progress: 0.505,
+          pattern: "verticalSweep",
+          syncGroup: "synchronized-overpass",
+          speed: 60,
+          movementBounds: { min: -30, max: 30 },
+          movementInterval: 1.35,
+          warningDuration: 0.8,
+          movementIndicator: true
+        },
+        {
+          type: "roadBlocker",
+          progress: 0.7,
+          pattern: "alternatingSlide",
+          movementAxis: "lateral",
+          syncGroup: "rapid-switches",
+          speed: 56,
+          movementBounds: { min: -30, max: 30 },
+          movementInterval: 0.45,
+          warningDuration: 0.65,
+          movementIndicator: true
+        },
+        {
+          type: "trafficBarrier",
+          progress: 0.84,
+          pattern: "alternatingSlide",
+          movementAxis: "lateral",
+          syncGroup: "rapid-switches",
+          direction: -1,
+          phaseOffset: 0.225,
+          speed: 56,
+          movementBounds: { min: -30, max: 30 },
+          movementInterval: 0.45,
+          warningDuration: 0.65,
+          movementIndicator: true
         }
       ],
       dynamicTypes: ["rotatingBarrier", "slidingObstacle", "trafficBarrier"],
       dynamicPatterns: ["alternatingSlide", "horizontalSweep", "pathSweep"]
     },
+    warningLights: [0.08, 0.17, 0.27, 0.36, 0.49, 0.505, 0.7, 0.84],
     freezePowerUps: [
       { progress: 0.03, laneOffset: 16 },
       { progress: 0.93, laneOffset: -16 }

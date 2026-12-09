@@ -22,6 +22,12 @@ barriers, and synchronized alternating gates challenge two health points and a
 Freeze lasts three seconds with an eight-second cooldown. Three checkpointed
 sequences increase the score multiplier; freeze the opening and final pairs,
 and conserve a charge through the rotating/sliding sequence.
+Level 4, Ultimate Time Freeze Challenge, is a four-lap race through eight
+high-speed hazards on a narrow neon circuit. Horizontal and vertical blockers,
+rotating and path-sliding hazards, synchronized gates, and rapidly reversing
+barriers are marked by animated danger lights. The challenge allows two health
+points, a 90-second timer, and three Time Freeze charges; each freeze lasts two
+seconds with a ten-second cooldown.
 
 ## Run locally
 
@@ -36,7 +42,7 @@ Then open `http://localhost:8000` in a modern browser.
 ## Controls
 
 - **Arrow keys / WASD:** accelerate, brake, and steer
-- **Space:** freeze obstacle movement (5 seconds / 3-second cooldown on Level 1; 4 seconds / 6-second cooldown on Level 2; 3 seconds / 8-second cooldown on Level 3; 2.5 seconds / 10-second cooldown on Level 4)
+- **Space:** freeze obstacle movement (5 seconds / 3-second cooldown on Level 1; 4 seconds / 6-second cooldown on Level 2; 3 seconds / 8-second cooldown on Level 3; 2 seconds / 10-second cooldown on Level 4, with three starting charges)
 - **Shift:** handbrake
 - **H:** toggle collision hitbox debug display
 - **Backspace:** reset your car to the start line
