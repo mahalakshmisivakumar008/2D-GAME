@@ -114,6 +114,7 @@ export class ObstacleManager {
       phaseOffset: settings.phaseOffset ?? 0,
       syncGroup: settings.syncGroup ?? null,
       warningDuration: settings.warningDuration ?? type.warningDuration ?? 0,
+      movementIndicator: settings.movementIndicator ?? false,
       offset,
       rotationDirection: settings.rotationDirection ?? settings.direction ?? 1,
       collisionHitbox: settings.collisionHitbox ?? type.collisionHitbox

@@ -368,7 +368,7 @@ export class Renderer {
     const damage = game.damageManager;
     this.drawPanel(22, 20, 214, 72, 0.86);
     this.drawText(level.name.toUpperCase(), 38, 39, {
-      size: 15,
+      size: level.name.length > 20 ? 12 : 15,
       align: "left",
       color: level.accent
     });
@@ -453,6 +453,21 @@ export class Renderer {
           weight: 400
         }
       );
+    } else {
+      const timeRemaining = Math.max(0, Math.ceil((level.timeLimit ?? 120) - game.raceElapsed));
+      const minutes = String(Math.floor(timeRemaining / 60)).padStart(2, "0");
+      const seconds = String(timeRemaining % 60).padStart(2, "0");
+      const timeText = `${minutes}:${seconds}`;
+      const checkpointCount = game.checkpointManager.checkpoints.length;
+      const checkpointText = checkpointCount > 0
+        ? `  ·  CP ${game.checkpointManager.reachedCount}/${game.checkpointManager.checkpoints.length}`
+        : "";
+      this.drawText(`TIME ${timeText}${checkpointText}`, 500, 82, {
+        size: 8,
+        color: timeRemaining <= 15 ? "#ff675f" : "#b8c2b9",
+        font: "'DM Mono', Consolas, monospace",
+        weight: 400
+      });
     }
 
     this.drawPanel(764, 20, 214, 84, 0.86);

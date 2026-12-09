@@ -21,6 +21,7 @@ export class Obstacle {
     phaseOffset = 0,
     syncGroup = null,
     warningDuration = 0,
+    movementIndicator = false,
     rotationDirection = direction,
     offset = 0,
     collisionHitbox = null
@@ -65,6 +66,7 @@ export class Obstacle {
     this.phaseOffset = phaseOffset;
     this.syncGroup = syncGroup;
     this.warningDuration = warningDuration;
+    this.movementIndicator = movementIndicator;
     this.warningRemaining = warningDuration;
     this.elapsed = 0;
     this.offset = offset;
@@ -217,6 +219,25 @@ export class Obstacle {
       ctx.strokeStyle = "#f2f0e5";
       ctx.lineWidth = 2;
       ctx.strokeRect(-this.width / 2, -this.height / 2, this.width, this.height);
+    }
+    if (this.movementIndicator && this.speed > 0 && !frozen) {
+      const directionAngle = Math.atan2(
+        this.movementAxis.y * this.direction,
+        this.movementAxis.x * this.direction
+      ) - this.angle;
+      ctx.save();
+      ctx.rotate(directionAngle);
+      ctx.translate(0, -this.height / 2 - 8);
+      ctx.strokeStyle = "#ffdc75";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-6, 0);
+      ctx.lineTo(6, 0);
+      ctx.lineTo(2, -4);
+      ctx.moveTo(6, 0);
+      ctx.lineTo(2, 4);
+      ctx.stroke();
+      ctx.restore();
     }
     if (frozen) {
       ctx.shadowBlur = 0;

@@ -285,6 +285,12 @@ export class RacingGame {
       reachedCheckpoints.forEach((checkpoint) => this.onCheckpoint(checkpoint));
       this.updateTrainingObjectives(dt, freezeEvents);
 
+      if (!this.level.practice && this.raceElapsed >= (this.level.timeLimit ?? 120)) {
+        this.gameOverReason = "time";
+        this.changeState(GAME_STATES.GAME_OVER);
+        return;
+      }
+
       const finishProgress = this.level.finishZone?.progress ?? 0;
       if (crossedProgress(previousTrackProgress, currentTrackProgress, finishProgress)) {
         this.lap += 1;
@@ -303,11 +309,6 @@ export class RacingGame {
         const speed = 125 + index * 9 + (index === 0 ? 8 : 0);
         rival.update(dt, input, this.track, speed * this.level.rivalPace);
       });
-
-      if (!this.level.practice && this.raceElapsed > (this.level.timeLimit ?? 120)) {
-        this.gameOverReason = "time";
-        this.changeState(GAME_STATES.GAME_OVER);
-      }
       return;
     }
 
@@ -658,7 +659,7 @@ export class RacingGame {
         weight: 500
       });
       renderer.drawText(item.name, x + cardWidth / 2, 365, {
-        size: 20,
+        size: item.name.length > 18 ? 14 : 20,
         color: unlocked && selected ? "#f0f3e8" : "#77837a"
       });
       renderer.drawText(`${item.laps} LAPS  ·  ${item.location}`, x + cardWidth / 2, 397, {

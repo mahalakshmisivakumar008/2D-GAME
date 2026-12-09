@@ -70,41 +70,86 @@ export const LEVELS = [
     freezePowerUps: []
   },
   {
-    name: "Sunset Run",
-    location: "COPPER COAST",
-    surface: "#45352d",
-    infield: "#72513b",
-    accent: "#ffbd72",
-    sky: "#382720",
-    turnOutset: 195,
-    grip: 0.94,
-    rivalPace: 0.87,
+    name: "Moving Blocker Challenge",
+    location: "BLOCKER TEST CIRCUIT",
+    surface: "#463631",
+    infield: "#70503f",
+    accent: "#ffc078",
+    sky: "#302522",
+    turnOutset: 185,
+    trackWidth: 96,
+    grip: 0.9,
+    rivalPace: 0.9,
+    timeLimit: 120,
     laps: 3,
+    healthDisplay: "points",
+    damage: {
+      maxHealth: 3,
+      damagePerHit: 1
+    },
+    damageOnWallContact: true,
+    timeFreeze: {
+      duration: 4,
+      cooldown: 6
+    },
     obstacles: {
       difficulty: "medium",
+      maxActive: 4,
+      speedMultiplier: 1,
       layout: [
-        { type: "roadBlocker", progress: 0.14 },
+        {
+          type: "trafficBarrier",
+          progress: 0.13,
+          pattern: "verticalSweep",
+          speed: 30,
+          movementBounds: { min: -20, max: 20 },
+          movementInterval: 2.8,
+          warningDuration: 1,
+          movementIndicator: true
+        },
+        {
+          type: "roadBlocker",
+          progress: 0.37,
+          pattern: "horizontalSweep",
+          speed: 32,
+          movementBounds: { min: -20, max: 20 },
+          movementInterval: 2.8,
+          warningDuration: 1,
+          movementIndicator: true
+        },
+        {
+          type: "trafficBarrier",
+          progress: 0.62,
+          pattern: "horizontalSweep",
+          direction: -1,
+          speed: 30,
+          movementBounds: { min: -20, max: 20 },
+          movementInterval: 2.8,
+          warningDuration: 1,
+          movementIndicator: true
+        },
         {
           type: "slidingObstacle",
-          progress: 0.32,
-          pattern: "pathSweep",
-          syncGroup: "sunset-gates"
-        },
-        { type: "trafficBarrier", progress: 0.49 },
-        {
-          type: "rotatingBarrier",
-          progress: 0.7,
-          pattern: "rotatingSweep",
-          syncGroup: "sunset-gates",
-          phaseOffset: 1.2
+          progress: 0.87,
+          pattern: "alternatingSlide",
+          direction: -1,
+          speed: 32,
+          movementBounds: { min: -25, max: 25 },
+          movementInterval: 1.25,
+          warningDuration: 1,
+          movementIndicator: true
         }
       ],
-      dynamicTypes: ["rotatingBarrier", "slidingObstacle", "trafficBarrier"],
-      dynamicPatterns: ["horizontalSweep", "pathSweep"]
+      dynamicTypes: []
     },
+    checkpoints: [
+      { id: "split-one", progress: 0.25, label: "SPLIT 1" },
+      { id: "split-two", progress: 0.5, label: "SPLIT 2" },
+      { id: "split-three", progress: 0.75, label: "SPLIT 3" }
+    ],
     freezePowerUps: [
-      { progress: 0.1, laneOffset: 16 },
-      { progress: 0.86, laneOffset: -16 }
+      { progress: 0.05, laneOffset: 14 },
+      { progress: 0.55, laneOffset: -14 }
     ]
   },
   {

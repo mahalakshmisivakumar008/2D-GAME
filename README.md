@@ -9,6 +9,10 @@ Its five sequential objectives use track checkpoints to teach driving, observing
 hazard movement, freezing obstacles, avoiding collisions, and finishing the lap.
 Successful completion awards up to three stars, saves the best score, and unlocks
 Level 2 in browser storage.
+Level 2, Moving Blocker Challenge, adds a narrower copper-toned circuit, four
+independently moving hazards, checkpoint markers, three health points, and a
+120-second countdown. Its Time Freeze lasts four seconds with a six-second
+cooldown; moving hazards show warning flashes and direction arrows.
 
 ## Run locally
 
@@ -23,7 +27,7 @@ Then open `http://localhost:8000` in a modern browser.
 ## Controls
 
 - **Arrow keys / WASD:** accelerate, brake, and steer
-- **Space:** freeze obstacle movement (5 seconds, then a 3-second cooldown on Beginner Training Road; 2.5 seconds / 10-second cooldown elsewhere)
+- **Space:** freeze obstacle movement (5 seconds / 3-second cooldown on Level 1; 4 seconds / 6-second cooldown on Level 2; 2.5 seconds / 10-second cooldown on Levels 3–4)
 - **Shift:** handbrake
 - **H:** toggle collision hitbox debug display
 - **Backspace:** reset your car to the start line
