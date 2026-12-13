@@ -1689,6 +1689,115 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
         { progress: 0.80, message: "VERTICAL BARRIER · HOLD YOUR LINE" }
       ],
       freezePowerUps: []
+    },
+    {
+      name: "Freeze and Drive Challenge",
+      location: "CROSSING PRACTICE",
+      surface: "#40574c",
+      infield: "#627a60",
+      accent: "#9deeff",
+      sky: "#1c302e",
+      turnOutset: 210,
+      trackWidth: 176,
+      grip: 1,
+      timeLimit: 160,
+      laps: 1,
+      startPosition: { x: 300, y: 435, angle: 0 },
+      finishZone: { progress: 0, label: "START / FINISH" },
+      healthDisplay: "points",
+      damage: {
+        maxHealth: 3,
+        damagePerHit: 1
+      },
+      damageOnWallContact: true,
+      timeFreeze: {
+        duration: 5,
+        cooldown: 5,
+        startingCharges: 3,
+        unlimitedCharges: true,
+        cooldownAfterDuration: true
+      },
+      obstacles: {
+        difficulty: "easy",
+        maxActive: 4,
+        speedMultiplier: 0.75,
+        layout: [
+          {
+            type: "trafficBarrier",
+            progress: 0.12,
+            pattern: "horizontalSweep",
+            speed: 10,
+            movementBounds: { min: -34, max: 34 },
+            movementInterval: 7,
+            warningDuration: 0.5,
+            movementIndicator: true
+          },
+          {
+            type: "trafficBarrier",
+            progress: 0.36,
+            pattern: "verticalSweep",
+            speed: 10,
+            movementBounds: { min: -34, max: 34 },
+            movementInterval: 7,
+            phaseOffset: 3.5,
+            warningDuration: 0.5,
+            movementIndicator: true
+          },
+          {
+            type: "trafficBarrier",
+            progress: 0.63,
+            pattern: "horizontalSweep",
+            speed: 10,
+            movementBounds: { min: -34, max: 34 },
+            movementInterval: 7,
+            warningDuration: 0.5,
+            movementIndicator: true
+          },
+          {
+            type: "trafficBarrier",
+            progress: 0.85,
+            pattern: "verticalSweep",
+            speed: 10,
+            movementBounds: { min: -34, max: 34 },
+            movementInterval: 7,
+            phaseOffset: 3.5,
+            warningDuration: 0.5,
+            movementIndicator: true
+          }
+        ],
+        dynamicTypes: []
+      },
+      challengeSequences: [
+        {
+          id: "first-freeze-crossing",
+          label: "FIRST FREEZE CROSSING",
+          instruction: "PRESS SPACE BEFORE THE FIRST CROSSING · FREEZE FOR 5S",
+          startProgress: 0,
+          checkpointId: "freeze-crossing-one",
+          requiresFreeze: true,
+          points: 450,
+          multiplier: 1
+        },
+        {
+          id: "final-freeze-crossing",
+          label: "FINAL FREEZE CROSSING",
+          instruction: "PRESS SPACE BEFORE THE FINAL CROSSING · THEN DRIVE THROUGH",
+          startProgress: 0.45,
+          checkpointId: "freeze-crossing-two",
+          requiresFreeze: true,
+          points: 550,
+          multiplier: 1
+        }
+      ],
+      checkpoints: [
+        { id: "freeze-crossing-one", progress: 0.45, label: "FREEZE 1" },
+        { id: "freeze-crossing-two", progress: 0.92, label: "FREEZE 2" }
+      ],
+      starThresholds: {
+        three: 1800,
+        two: 1400
+      },
+      freezePowerUps: []
     }
   ];
 
