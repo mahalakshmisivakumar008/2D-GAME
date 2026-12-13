@@ -1517,6 +1517,78 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
         { progress: 0.03, laneOffset: 16 },
         { progress: 0.62, laneOffset: -16 }
       ]
+    },
+    {
+      name: "Easy Traffic Road",
+      location: "SLOW LANE DISTRICT",
+      surface: "#3f5147",
+      infield: "#5b765d",
+      accent: "#d3fb64",
+      sky: "#1b302b",
+      turnOutset: 210,
+      trackWidth: 176,
+      grip: 1,
+      practice: true,
+      timeLimit: null,
+      laps: 1,
+      startPosition: { x: 300, y: 435, angle: 0 },
+      finishZone: { progress: 0, label: "START / FINISH" },
+      healthDisplay: "points",
+      damage: {
+        maxHealth: 3,
+        damagePerHit: 1
+      },
+      damageOnWallContact: true,
+      timeFreeze: {
+        duration: 5,
+        cooldown: 3,
+        startingCharges: 3,
+        unlimitedCharges: true,
+        cooldownAfterDuration: true
+      },
+      obstacles: {
+        difficulty: "easy",
+        maxActive: 3,
+        speedMultiplier: 0.75,
+        layout: [
+          {
+            type: "trafficBarrier",
+            progress: 0.16,
+            pattern: "horizontalSweep",
+            speed: 8,
+            movementBounds: { min: -30, max: 30 },
+            movementInterval: 6.5,
+            warningDuration: 0.45,
+            movementIndicator: true
+          },
+          {
+            type: "trafficBarrier",
+            progress: 0.5,
+            pattern: "horizontalSweep",
+            speed: 8,
+            movementBounds: { min: -30, max: 30 },
+            movementInterval: 6.5,
+            phaseOffset: 3.25,
+            warningDuration: 0.45,
+            movementIndicator: true
+          },
+          {
+            type: "trafficBarrier",
+            progress: 0.84,
+            pattern: "horizontalSweep",
+            speed: 8,
+            movementBounds: { min: -30, max: 30 },
+            movementInterval: 6.5,
+            warningDuration: 0.45,
+            movementIndicator: true
+          }
+        ],
+        dynamicTypes: []
+      },
+      checkpoints: [
+        { id: "traffic-checkpoint", progress: 0.5, label: "CHECKPOINT" }
+      ],
+      freezePowerUps: []
     }
   ];
 
