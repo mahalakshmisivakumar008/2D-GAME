@@ -3587,10 +3587,14 @@ __bundleFactories["src/game/RacingGame.js"] = function (__bundleExports) {
             this.menuNoticeRemaining = 0;
             return;
           }
-          const quickStartKey = ["Digit1", "Digit2", "Digit3", "Digit4"]
+          const quickStartKey = [
+            "Digit1", "Digit2", "Digit3", "Digit4", "Digit5",
+            "Digit6", "Digit7", "Digit8", "Digit9", "Digit0"
+          ]
             .find((code) => input.wasPressed(code));
           if (quickStartKey) {
-            const levelIndex = Number(quickStartKey.slice(-1)) - 1;
+            const digit = Number(quickStartKey.slice(-1));
+            const levelIndex = digit === 0 ? 9 : digit - 1;
             this.menuIndex = levelIndex;
             this.startRace(levelIndex);
           }
@@ -4315,7 +4319,8 @@ __bundleFactories["src/game/RacingGame.js"] = function (__bundleExports) {
             this.progressManager.getRecord(this.levelIndex),
             this.level,
             this.levelIndex,
-            this.finalVictoryRemaining
+            this.finalVictoryRemaining,
+            LEVELS.length
           );
         } else {
           const place = this.positionText();
@@ -4364,7 +4369,7 @@ __bundleFactories["src/game/RacingGame.js"] = function (__bundleExports) {
         shadow: this.level.accent,
         shadowBlur: 18
       });
-      renderer.drawText("FOUR TRACKS. ONE GRID. YOUR LEGACY.", 500, 216, {
+      renderer.drawText("TWELVE TRACKS. ONE GRID. YOUR LEGACY.", 500, 216, {
         size: 11,
         color: "#c5d0c5",
         font: "'DM Mono', Consolas, monospace",
@@ -5916,7 +5921,14 @@ __bundleFactories["src/rendering/Renderer.js"] = function (__bundleExports) {
       });
     }
 
-    drawChallengeResults(result, bestRecord, level, levelIndex, victoryRemaining = 0) {
+    drawChallengeResults(
+      result,
+      bestRecord,
+      level,
+      levelIndex,
+      victoryRemaining = 0,
+      levelCount = 12
+    ) {
       this.drawPanel(152, 88, 696, 426, 0.97);
       if (result.successful && level.finalChallenge && victoryRemaining > 0) {
         this.drawVictoryAnimation(victoryRemaining, level.accent);
@@ -6027,7 +6039,7 @@ __bundleFactories["src/rendering/Renderer.js"] = function (__bundleExports) {
         250,
         58,
         result.successful
-          ? levelIndex < LEVELS.length - 1
+          ? levelIndex < levelCount - 1
             ? `ENTER  CONTINUE TO LEVEL 0${levelIndex + 2}`
             : "ENTER  TRACK SELECT"
           : "CONTINUE  LOCKED",
