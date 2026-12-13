@@ -2205,8 +2205,8 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
       freezePowerUps: []
     },
     {
-      name: "Traffic Maze Adventure",
-      location: "MAZEWAY PARKWAY",
+      name: "Smart Freeze Adventure",
+      location: "FREEZE OBSERVATION PARKWAY",
       surface: "#40564c",
       infield: "#607a61",
       accent: "#d3fb64",
@@ -2214,7 +2214,7 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
       turnOutset: 210,
       trackWidth: 176,
       grip: 1,
-      timeLimit: 200,
+      timeLimit: 180,
       laps: 1,
       startPosition: { x: 300, y: 435, angle: 0 },
       finishZone: { progress: 0, label: "START / FINISH" },
@@ -2226,21 +2226,21 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
       damageOnWallContact: true,
       timeFreeze: {
         duration: 4,
-        cooldown: 6,
+        cooldown: 8,
         startingCharges: 3,
         unlimitedCharges: true,
         cooldownAfterDuration: true
       },
       obstacles: {
         difficulty: "easy",
-        maxActive: 7,
+        maxActive: 6,
         speedMultiplier: 0.75,
         layout: [
           {
             type: "trafficBarrier",
-            progress: 0.08,
+            progress: 0.10,
             pattern: "horizontalSweep",
-            speed: 12,
+            speed: 10,
             movementBounds: { min: -34, max: 34 },
             movementInterval: 7,
             warningDuration: 0.5,
@@ -2249,9 +2249,9 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
           },
           {
             type: "trafficBarrier",
-            progress: 0.18,
+            progress: 0.22,
             pattern: "verticalSweep",
-            speed: 12,
+            speed: 10,
             movementBounds: { min: -34, max: 34 },
             movementInterval: 7,
             phaseOffset: 3.5,
@@ -2260,22 +2260,20 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
             accentColor: "#9deeff"
           },
           {
-            type: "slidingBarrier",
-            progress: 0.31,
-            pattern: "alternatingSlide",
-            speed: 16,
-            movementBounds: { min: -36, max: 36 },
-            movementInterval: 4,
-            directionWarningDuration: 0.8,
+            type: "rotatingBarrier",
+            progress: 0.38,
+            pattern: "rotatingSweep",
+            rotationSpeed: 0.9,
+            movementInterval: 3.5,
             warningDuration: 0.5,
             movementIndicator: true,
             accentColor: "#e7a4ff"
           },
           {
             type: "trafficBarrier",
-            progress: 0.44,
+            progress: 0.52,
             pattern: "horizontalSweep",
-            speed: 12,
+            speed: 10,
             movementBounds: { min: -34, max: 34 },
             movementInterval: 7,
             warningDuration: 0.5,
@@ -2284,9 +2282,9 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
           },
           {
             type: "trafficBarrier",
-            progress: 0.58,
+            progress: 0.68,
             pattern: "verticalSweep",
-            speed: 12,
+            speed: 10,
             movementBounds: { min: -34, max: 34 },
             movementInterval: 7,
             phaseOffset: 3.5,
@@ -2295,78 +2293,54 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
             accentColor: "#79f5ff"
           },
           {
-            type: "slidingBarrier",
-            progress: 0.72,
-            pattern: "alternatingSlide",
-            speed: 16,
-            movementBounds: { min: -36, max: 36 },
-            movementInterval: 4,
-            directionWarningDuration: 0.8,
+            type: "rotatingBarrier",
+            progress: 0.84,
+            pattern: "rotatingSweep",
+            rotationSpeed: 0.9,
+            movementInterval: 3.5,
             warningDuration: 0.5,
             movementIndicator: true,
             accentColor: "#d3fb64"
-          },
-          {
-            type: "trafficBarrier",
-            progress: 0.84,
-            pattern: "horizontalSweep",
-            speed: 12,
-            movementBounds: { min: -34, max: 34 },
-            movementInterval: 7,
-            warningDuration: 0.5,
-            movementIndicator: true,
-            accentColor: "#ffc078"
           }
         ],
         dynamicTypes: []
       },
       challengeSequences: [
         {
-          id: "maze-section-one",
-          label: "MAZE SECTION 1",
-          instruction: "FOLLOW THE WIDE OPENINGS · DRIVE NORMAL",
+          id: "observe-first-gates",
+          label: "OBSERVE THE GATES",
+          instruction: "WATCH THE MOVEMENT · FIND THE WIDE PASSAGE",
           startProgress: 0,
-          checkpointId: "maze-checkpoint-one",
+          checkpointId: "smart-freeze-checkpoint-one",
           requiresFreeze: false,
-          points: 550,
+          points: 500,
           multiplier: 1
         },
         {
-          id: "maze-section-two",
-          label: "MAZE SECTION 2",
-          instruction: "WATCH THE MOVING BARRIERS · KEEP YOUR LINE",
-          startProgress: 0.29,
-          checkpointId: "maze-checkpoint-two",
-          requiresFreeze: false,
-          points: 600,
-          multiplier: 1
-        },
-        {
-          id: "maze-section-three",
-          label: "MAZE SECTION 3",
-          instruction: "PRESS SPACE BEFORE THE FINAL CROSSING",
-          startProgress: 0.58,
-          checkpointId: "maze-checkpoint-three",
+          id: "smart-freeze-final",
+          label: "SMART FREEZE",
+          instruction: "OBSERVE THE ROTATING GATE · PRESS SPACE WHEN READY",
+          startProgress: 0.45,
+          checkpointId: "smart-freeze-checkpoint-two",
           requiresFreeze: true,
-          points: 700,
+          points: 650,
           multiplier: 1
         }
       ],
       checkpoints: [
-        { id: "maze-checkpoint-one", progress: 0.29, label: "SECTION 1" },
-        { id: "maze-checkpoint-two", progress: 0.58, label: "SECTION 2" },
-        { id: "maze-checkpoint-three", progress: 0.88, label: "SECTION 3" }
+        { id: "smart-freeze-checkpoint-one", progress: 0.45, label: "OBSERVE" },
+        { id: "smart-freeze-checkpoint-two", progress: 0.92, label: "FREEZE" }
       ],
       sectionMarkers: [
-        { progress: 0.14, color: "#ffbd72" },
-        { progress: 0.43, color: "#9deeff" },
-        { progress: 0.73, color: "#e7a4ff" }
+        { progress: 0.16, color: "#ffbd72" },
+        { progress: 0.45, color: "#9deeff" },
+        { progress: 0.76, color: "#e7a4ff" }
       ],
-      safeZones: [0.14, 0.43, 0.73],
-      warningLights: [0.08, 0.18, 0.31, 0.44, 0.58, 0.72, 0.84],
+      safeZones: [0.16, 0.45, 0.76],
+      warningLights: [0.10, 0.22, 0.38, 0.52, 0.68, 0.84],
       starThresholds: {
-        three: 2450,
-        two: 1950
+        three: 1850,
+        two: 1450
       },
       freezePowerUps: []
     }
