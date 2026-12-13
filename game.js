@@ -1589,6 +1589,106 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
         { id: "traffic-checkpoint", progress: 0.5, label: "CHECKPOINT" }
       ],
       freezePowerUps: []
+    },
+    {
+      name: "Simple Moving Barriers",
+      location: "GENTLE CROSSING",
+      surface: "#40564b",
+      infield: "#607a61",
+      accent: "#d3fb64",
+      sky: "#1c312c",
+      turnOutset: 210,
+      trackWidth: 176,
+      grip: 1,
+      timeLimit: 150,
+      laps: 1,
+      startPosition: { x: 300, y: 435, angle: 0 },
+      finishZone: { progress: 0, label: "START / FINISH" },
+      healthDisplay: "points",
+      damage: {
+        maxHealth: 3,
+        damagePerHit: 1
+      },
+      damageOnWallContact: true,
+      timeFreeze: {
+        duration: 5,
+        cooldown: 5,
+        startingCharges: 3,
+        unlimitedCharges: true,
+        cooldownAfterDuration: true
+      },
+      obstacles: {
+        difficulty: "easy",
+        maxActive: 4,
+        speedMultiplier: 0.75,
+        layout: [
+          {
+            type: "trafficBarrier",
+            progress: 0.12,
+            pattern: "horizontalSweep",
+            speed: 10,
+            movementBounds: { min: -32, max: 32 },
+            movementInterval: 7,
+            warningDuration: 0.5,
+            movementIndicator: true
+          },
+          {
+            type: "trafficBarrier",
+            progress: 0.35,
+            pattern: "verticalSweep",
+            speed: 10,
+            movementBounds: { min: -32, max: 32 },
+            movementInterval: 7,
+            phaseOffset: 3.5,
+            warningDuration: 0.5,
+            movementIndicator: true
+          },
+          {
+            type: "trafficBarrier",
+            progress: 0.61,
+            pattern: "horizontalSweep",
+            speed: 10,
+            movementBounds: { min: -32, max: 32 },
+            movementInterval: 7,
+            warningDuration: 0.5,
+            movementIndicator: true
+          },
+          {
+            type: "trafficBarrier",
+            progress: 0.84,
+            pattern: "verticalSweep",
+            speed: 10,
+            movementBounds: { min: -32, max: 32 },
+            movementInterval: 7,
+            phaseOffset: 3.5,
+            warningDuration: 0.5,
+            movementIndicator: true
+          }
+        ],
+        dynamicTypes: []
+      },
+      challengeSequences: [
+        {
+          id: "simple-barrier-road",
+          label: "MOVING BARRIER ROAD",
+          instruction: "WATCH THE BARRIERS · USE SPACE TO FREEZE",
+          startProgress: 0,
+          checkpointId: "simple-moving-checkpoint",
+          requiresFreeze: false,
+          points: 450,
+          multiplier: 1
+        }
+      ],
+      checkpoints: [
+        { id: "simple-moving-checkpoint", progress: 0.5, label: "CHECKPOINT" }
+      ],
+      barrierInstructions: [
+        { progress: 0.08, message: "HORIZONTAL BARRIER · WATCH THE ARROWS" },
+        { progress: 0.31, message: "VERTICAL BARRIER · FIND THE WIDE GAP" },
+        { progress: 0.57, message: "HORIZONTAL BARRIER · SPACE FREEZES FOR 5S" },
+        { progress: 0.80, message: "VERTICAL BARRIER · HOLD YOUR LINE" }
+      ],
+      freezePowerUps: []
     }
   ];
 
@@ -2483,6 +2583,7 @@ __bundleFactories["src/game/RacingGame.js"] = function (__bundleExports) {
       this.challengeResult = null;
       this.trainingNotice = "";
       this.trainingNoticeRemaining = 0;
+      this.barrierInstructionIndex = 0;
       this.menuNotice = "";
       this.menuNoticeRemaining = 0;
       this.bossBarrier = null;
@@ -2561,6 +2662,7 @@ __bundleFactories["src/game/RacingGame.js"] = function (__bundleExports) {
       this.challengeResult = null;
       this.trainingNotice = "";
       this.trainingNoticeRemaining = 0;
+      this.barrierInstructionIndex = 0;
       this.finalVictoryRemaining = 0;
       const startPosition = this.level.startPosition || { x: 290, y: 435, angle: 0 };
       this.player = new Car({
@@ -2775,6 +2877,7 @@ __bundleFactories["src/game/RacingGame.js"] = function (__bundleExports) {
           this.lap
         );
         reachedCheckpoints.forEach((checkpoint) => this.onCheckpoint(checkpoint));
+        this.updateBarrierInstructions(currentTrackProgress);
         this.updateTrainingObjectives(dt, freezeEvents);
         this.updateChallengeProgress(
           previousTrackProgress,
@@ -2930,6 +3033,15 @@ __bundleFactories["src/game/RacingGame.js"] = function (__bundleExports) {
 
     currentTrainingObjective() {
       return this.trainingState?.objectives[this.trainingState.currentIndex] || null;
+    }
+
+    updateBarrierInstructions(progress) {
+      const instructions = this.level.barrierInstructions;
+      if (!Array.isArray(instructions)) return;
+      const instruction = instructions[this.barrierInstructionIndex];
+      if (!instruction || progress < instruction.progress) return;
+      this.setTrainingNotice(instruction.message, instruction.color || "#9deeff");
+      this.barrierInstructionIndex += 1;
     }
 
     completeTrainingObjective(id, success = true) {
