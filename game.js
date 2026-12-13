@@ -1798,6 +1798,126 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
         two: 1400
       },
       freezePowerUps: []
+    },
+    {
+      name: "Road Crossing Adventure",
+      location: "CROSSING PARKWAY",
+      surface: "#40564c",
+      infield: "#607a61",
+      accent: "#d3fb64",
+      sky: "#1c302c",
+      turnOutset: 210,
+      trackWidth: 176,
+      grip: 1,
+      timeLimit: 180,
+      laps: 1,
+      startPosition: { x: 300, y: 435, angle: 0 },
+      finishZone: { progress: 0, label: "START / FINISH" },
+      healthDisplay: "points",
+      damage: {
+        maxHealth: 3,
+        damagePerHit: 1
+      },
+      damageOnWallContact: true,
+      timeFreeze: {
+        duration: 4,
+        cooldown: 6,
+        startingCharges: 3,
+        unlimitedCharges: true,
+        cooldownAfterDuration: true
+      },
+      obstacles: {
+        difficulty: "easy",
+        maxActive: 5,
+        speedMultiplier: 0.75,
+        layout: [
+          {
+            type: "trafficBarrier",
+            progress: 0.09,
+            pattern: "horizontalSweep",
+            speed: 10,
+            movementBounds: { min: -34, max: 34 },
+            movementInterval: 7,
+            warningDuration: 0.5,
+            movementIndicator: true
+          },
+          {
+            type: "trafficBarrier",
+            progress: 0.27,
+            pattern: "verticalSweep",
+            speed: 10,
+            movementBounds: { min: -34, max: 34 },
+            movementInterval: 7,
+            phaseOffset: 3.5,
+            warningDuration: 0.5,
+            movementIndicator: true
+          },
+          {
+            type: "trafficBarrier",
+            progress: 0.46,
+            pattern: "crossingSweep",
+            speed: 10,
+            movementInterval: 7,
+            warningDuration: 0.5,
+            movementIndicator: true
+          },
+          {
+            type: "trafficBarrier",
+            progress: 0.67,
+            pattern: "horizontalSweep",
+            speed: 10,
+            movementBounds: { min: -34, max: 34 },
+            movementInterval: 7,
+            warningDuration: 0.5,
+            movementIndicator: true
+          },
+          {
+            type: "trafficBarrier",
+            progress: 0.84,
+            pattern: "verticalSweep",
+            speed: 10,
+            movementBounds: { min: -34, max: 34 },
+            movementInterval: 7,
+            phaseOffset: 3.5,
+            warningDuration: 0.5,
+            movementIndicator: true
+          }
+        ],
+        dynamicTypes: []
+      },
+      challengeSequences: [
+        {
+          id: "road-crossing-one",
+          label: "ROAD CROSSING 1",
+          instruction: "DRIVE NORMALLY · FOLLOW THE SAFE ZONES",
+          startProgress: 0,
+          checkpointId: "road-crossing-checkpoint-one",
+          requiresFreeze: false,
+          points: 500,
+          multiplier: 1
+        },
+        {
+          id: "road-crossing-two",
+          label: "ROAD CROSSING 2",
+          instruction: "PRESS SPACE TO FREEZE THE FINAL CROSSING",
+          startProgress: 0.45,
+          checkpointId: "road-crossing-checkpoint-two",
+          requiresFreeze: true,
+          points: 600,
+          multiplier: 1
+        }
+      ],
+      checkpoints: [
+        { id: "road-crossing-checkpoint-one", progress: 0.45, label: "CROSSING 1" },
+        { id: "road-crossing-checkpoint-two", progress: 0.92, label: "CROSSING 2" }
+      ],
+      safeZones: [0.18, 0.38, 0.58, 0.76],
+      warningLights: [0.09, 0.27, 0.46, 0.67, 0.84],
+      starThresholds: {
+        three: 1900,
+        two: 1500
+      },
+      freezePowerUps: []
     }
   ];
 
@@ -2228,6 +2348,17 @@ __bundleFactories["src/game/obstacleConfigs.js"] = function (__bundleExports) {
         { t: 0.5, x: 18, y: 0 },
         { t: 0.75, x: 0, y: 16 },
         { t: 1, x: -18, y: 0 }
+      ]
+    },
+    crossingSweep: {
+      movementMode: "path",
+      movementInterval: 7,
+      movementPath: [
+        { t: 0, x: -34, y: 0 },
+        { t: 0.25, x: 34, y: 0 },
+        { t: 0.5, x: 34, y: 34 },
+        { t: 0.75, x: -34, y: 34 },
+        { t: 1, x: -34, y: 0 }
       ]
     },
     rotatingSweep: {
@@ -4299,6 +4430,7 @@ __bundleFactories["src/rendering/Renderer.js"] = function (__bundleExports) {
       }
 
       this.drawFinishZone(track, ctx);
+      this.drawSafeZones(track, ctx);
       this.drawTrackDecor(track, ctx);
     }
 
@@ -4344,6 +4476,38 @@ __bundleFactories["src/rendering/Renderer.js"] = function (__bundleExports) {
         ctx.fillText(zone.label, 0, 0);
       }
       ctx.restore();
+    }
+
+    drawSafeZones(track, ctx) {
+      const safeZones = track.level.safeZones;
+      if (!Array.isArray(safeZones)) return;
+
+      safeZones.forEach((progress) => {
+        const index = Math.floor(progress * track.length);
+        const point = track.points[index];
+        const previous = track.points[(index + track.length - 1) % track.length];
+        const next = track.points[(index + 1) % track.length];
+        const angle = Math.atan2(next.y - previous.y, next.x - previous.x);
+
+        ctx.save();
+        ctx.translate(point.x, point.y);
+        ctx.rotate(angle);
+        ctx.fillStyle = "rgba(211, 251, 100, 0.12)";
+        ctx.strokeStyle = "rgba(211, 251, 100, 0.52)";
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([8, 7]);
+        ctx.beginPath();
+        ctx.roundRect(-28, -track.width * 0.42, 56, track.width * 0.84, 10);
+        ctx.fill();
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#d3fb64";
+        ctx.font = "700 8px 'DM Mono', monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("SAFE", 0, 0);
+        ctx.restore();
+      });
     }
 
     drawAnimatedMarkings(track, time) {
