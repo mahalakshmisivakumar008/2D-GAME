@@ -1066,8 +1066,8 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
       finishZone: { progress: 0, label: "START / FINISH" },
       healthDisplay: "points",
       damage: {
-        maxHealth: 3,
-        damagePerHit: 1
+        maxHealth: 5,
+        damagePerHit: 0.5
       },
       damageOnWallContact: true,
       timeFreeze: {
@@ -1093,7 +1093,7 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
       obstacles: {
         difficulty: "easy",
         maxActive: 2,
-        speedMultiplier: 0.75,
+        speedMultiplier: 0.35,
         layout: [
           {
             type: "slidingObstacle",
@@ -1127,26 +1127,26 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
       accent: "#ffc078",
       sky: "#302522",
       turnOutset: 210,
-      trackWidth: 144,
+      trackWidth: 176,
       grip: 0.96,
       rivalPace: 0.85,
-      timeLimit: 120,
+      timeLimit: 180,
       laps: 1,
       healthDisplay: "points",
       damage: {
-        maxHealth: 3,
-        damagePerHit: 1
+        maxHealth: 5,
+        damagePerHit: 0.5
       },
       damageOnWallContact: true,
       timeFreeze: {
-        duration: 4,
-        cooldown: 6,
+        duration: 5,
+        cooldown: 3,
         startingCharges: 3
       },
       obstacles: {
         difficulty: "medium",
-        maxActive: 3,
-        speedMultiplier: 0.86,
+        maxActive: 2,
+        speedMultiplier: 0.38,
         layout: [
           {
             type: "trafficBarrier",
@@ -1226,10 +1226,10 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
       accent: "#83e3f3",
       sky: "#10232e",
       turnOutset: 210,
-      trackWidth: 136,
+      trackWidth: 176,
       grip: 0.94,
       rivalPace: 0.9,
-      timeLimit: 100,
+      timeLimit: 180,
       laps: 1,
       starThresholds: {
         three: 2450,
@@ -1237,19 +1237,19 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
       },
       healthDisplay: "points",
       damage: {
-        maxHealth: 2,
-        damagePerHit: 1
+        maxHealth: 5,
+        damagePerHit: 0.5
       },
       damageOnWallContact: true,
       timeFreeze: {
-        duration: 3,
-        cooldown: 8,
-        startingCharges: 2
+        duration: 5,
+        cooldown: 3,
+        startingCharges: 3
       },
       obstacles: {
         difficulty: "hard",
-        maxActive: 4,
-        speedMultiplier: 1,
+        maxActive: 2,
+        speedMultiplier: 0.4,
         layout: [
           {
             type: "trafficBarrier",
@@ -1294,7 +1294,6 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
         ],
         dynamicTypes: []
       },
-      warningLights: [0.1, 0.41, 0.58, 0.85],
       challengeSequences: [
         {
           id: "cross-axis",
@@ -1345,11 +1344,11 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
       accent: "#79f5ff",
       sky: "#090f26",
       turnOutset: 210,
-      trackWidth: 132,
+      trackWidth: 176,
       grip: 0.98,
       rivalPace: 0.93,
-      laps: 4,
-      timeLimit: 90,
+      laps: 1,
+      timeLimit: 210,
       finalChallenge: true,
       starThresholds: {
         three: 3400,
@@ -1357,21 +1356,21 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
       },
       healthDisplay: "points",
       damage: {
-        maxHealth: 2,
-        damagePerHit: 1
+        maxHealth: 5,
+        damagePerHit: 0.5
       },
       damageOnWallContact: true,
       timeFreeze: {
-        duration: 2,
-        cooldown: 10,
+        duration: 5,
+        cooldown: 3,
         maxCharges: 3,
         startingCharges: 3,
         unlimitedCharges: false
       },
       obstacles: {
         difficulty: "expert",
-        maxActive: 5,
-        speedMultiplier: 1.15,
+        maxActive: 2,
+        speedMultiplier: 0.42,
         layout: [
           {
             type: "roadBlocker",
@@ -1460,7 +1459,6 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
         dynamicTypes: ["rotatingBarrier", "slidingObstacle", "trafficBarrier"],
         dynamicPatterns: ["alternatingSlide", "horizontalSweep", "pathSweep"]
       },
-      warningLights: [0.08, 0.27, 0.36, 0.56, 0.88],
       challengeSequences: [
         {
           id: "cross-axis-entry",
@@ -1479,7 +1477,7 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
           instruction: "READ THE ROTATING AND SLIDING OPENINGS",
           startProgress: 0.22,
           checkpointId: "grid-sector-two",
-          lap: 2,
+          lap: 1,
           requiresFreeze: false,
           points: 500,
           multiplier: 1.25
@@ -1490,7 +1488,7 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
           instruction: "FOLLOW THE RAPIDLY REVERSING GATE",
           startProgress: 0.45,
           checkpointId: "grid-sector-three",
-          lap: 3,
+          lap: 1,
           requiresFreeze: false,
           points: 600,
           multiplier: 1.5
@@ -1501,7 +1499,7 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
           instruction: "SAVE A FREEZE CHARGE FOR THE BOSS CROSSING",
           startProgress: 0.82,
           checkpointId: "grid-boss-clear",
-          lap: 4,
+          lap: 1,
           requiresFreeze: true,
           points: 800,
           multiplier: 2
@@ -1509,9 +1507,9 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
       ],
       checkpoints: [
         { id: "grid-sector-one", progress: 0.2, lap: 1, label: "SECTOR 1" },
-        { id: "grid-sector-two", progress: 0.43, lap: 2, label: "SECTOR 2" },
-        { id: "grid-sector-three", progress: 0.68, lap: 3, label: "SECTOR 3" },
-        { id: "grid-boss-clear", progress: 0.96, lap: 4, label: "BOSS CLEAR" }
+        { id: "grid-sector-two", progress: 0.43, lap: 1, label: "SECTOR 2" },
+        { id: "grid-sector-three", progress: 0.68, lap: 1, label: "SECTOR 3" },
+        { id: "grid-boss-clear", progress: 0.96, lap: 1, label: "BOSS CLEAR" }
       ],
       freezePowerUps: [
         { progress: 0.03, laneOffset: 16 },
@@ -1535,8 +1533,8 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
       finishZone: { progress: 0, label: "START / FINISH" },
       healthDisplay: "points",
       damage: {
-        maxHealth: 3,
-        damagePerHit: 1
+        maxHealth: 5,
+        damagePerHit: 0.5
       },
       damageOnWallContact: true,
       timeFreeze: {
@@ -1548,8 +1546,8 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
       },
       obstacles: {
         difficulty: "easy",
-        maxActive: 3,
-        speedMultiplier: 0.75,
+        maxActive: 2,
+        speedMultiplier: 0.35,
         layout: [
           {
             type: "trafficBarrier",
@@ -1606,21 +1604,21 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
       finishZone: { progress: 0, label: "START / FINISH" },
       healthDisplay: "points",
       damage: {
-        maxHealth: 3,
-        damagePerHit: 1
+        maxHealth: 5,
+        damagePerHit: 0.5
       },
       damageOnWallContact: true,
       timeFreeze: {
         duration: 5,
-        cooldown: 5,
+        cooldown: 3,
         startingCharges: 3,
         unlimitedCharges: true,
         cooldownAfterDuration: true
       },
       obstacles: {
         difficulty: "easy",
-        maxActive: 4,
-        speedMultiplier: 0.75,
+        maxActive: 2,
+        speedMultiplier: 0.38,
         layout: [
           {
             type: "trafficBarrier",
@@ -1706,21 +1704,21 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
       finishZone: { progress: 0, label: "START / FINISH" },
       healthDisplay: "points",
       damage: {
-        maxHealth: 3,
-        damagePerHit: 1
+        maxHealth: 5,
+        damagePerHit: 0.5
       },
       damageOnWallContact: true,
       timeFreeze: {
         duration: 5,
-        cooldown: 5,
+        cooldown: 3,
         startingCharges: 3,
         unlimitedCharges: true,
         cooldownAfterDuration: true
       },
       obstacles: {
         difficulty: "easy",
-        maxActive: 4,
-        speedMultiplier: 0.75,
+        maxActive: 2,
+        speedMultiplier: 0.4,
         layout: [
           {
             type: "trafficBarrier",
@@ -1815,21 +1813,21 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
       finishZone: { progress: 0, label: "START / FINISH" },
       healthDisplay: "points",
       damage: {
-        maxHealth: 3,
-        damagePerHit: 1
+        maxHealth: 5,
+        damagePerHit: 0.5
       },
       damageOnWallContact: true,
       timeFreeze: {
-        duration: 4,
-        cooldown: 6,
+        duration: 5,
+        cooldown: 3,
         startingCharges: 3,
         unlimitedCharges: true,
         cooldownAfterDuration: true
       },
       obstacles: {
         difficulty: "easy",
-        maxActive: 5,
-        speedMultiplier: 0.75,
+        maxActive: 3,
+        speedMultiplier: 0.42,
         layout: [
           {
             type: "trafficBarrier",
@@ -1911,8 +1909,6 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
         { id: "road-crossing-checkpoint-one", progress: 0.45, label: "CROSSING 1" },
         { id: "road-crossing-checkpoint-two", progress: 0.92, label: "CROSSING 2" }
       ],
-      safeZones: [0.18, 0.38, 0.58, 0.76],
-      warningLights: [0.09, 0.27, 0.46, 0.67, 0.84],
       starThresholds: {
         three: 1900,
         two: 1500
@@ -1935,21 +1931,21 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
       finishZone: { progress: 0, label: "START / FINISH" },
       healthDisplay: "points",
       damage: {
-        maxHealth: 3,
-        damagePerHit: 1
+        maxHealth: 5,
+        damagePerHit: 0.5
       },
       damageOnWallContact: true,
       timeFreeze: {
-        duration: 4,
-        cooldown: 6,
+        duration: 5,
+        cooldown: 3,
         startingCharges: 3,
         unlimitedCharges: true,
         cooldownAfterDuration: true
       },
       obstacles: {
         difficulty: "easy",
-        maxActive: 6,
-        speedMultiplier: 0.75,
+        maxActive: 3,
+        speedMultiplier: 0.44,
         layout: [
           {
             type: "trafficBarrier",
@@ -2065,21 +2061,21 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
       finishZone: { progress: 0, label: "START / FINISH" },
       healthDisplay: "points",
       damage: {
-        maxHealth: 3,
-        damagePerHit: 1
+        maxHealth: 5,
+        damagePerHit: 0.5
       },
       damageOnWallContact: true,
       timeFreeze: {
-        duration: 4,
-        cooldown: 6,
+        duration: 5,
+        cooldown: 3,
         startingCharges: 3,
         unlimitedCharges: true,
         cooldownAfterDuration: true
       },
       obstacles: {
         difficulty: "easy",
-        maxActive: 6,
-        speedMultiplier: 0.75,
+        maxActive: 3,
+        speedMultiplier: 0.46,
         layout: [
           {
             type: "trafficBarrier",
@@ -2191,13 +2187,6 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
         { id: "color-checkpoint-two", progress: 0.58, label: "SECTION 2" },
         { id: "color-checkpoint-three", progress: 0.88, label: "SECTION 3" }
       ],
-      sectionMarkers: [
-        { progress: 0.14, color: "#ffbd72" },
-        { progress: 0.43, color: "#9deeff" },
-        { progress: 0.73, color: "#e7a4ff" }
-      ],
-      safeZones: [0.14, 0.43, 0.73],
-      warningLights: [0.08, 0.18, 0.38, 0.48, 0.68, 0.78],
       starThresholds: {
         three: 2200,
         two: 1750
@@ -2220,21 +2209,21 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
       finishZone: { progress: 0, label: "START / FINISH" },
       healthDisplay: "points",
       damage: {
-        maxHealth: 3,
-        damagePerHit: 1
+        maxHealth: 5,
+        damagePerHit: 0.5
       },
       damageOnWallContact: true,
       timeFreeze: {
-        duration: 4,
-        cooldown: 8,
+        duration: 5,
+        cooldown: 3,
         startingCharges: 3,
         unlimitedCharges: true,
         cooldownAfterDuration: true
       },
       obstacles: {
         difficulty: "easy",
-        maxActive: 6,
-        speedMultiplier: 0.75,
+        maxActive: 3,
+        speedMultiplier: 0.48,
         layout: [
           {
             type: "trafficBarrier",
@@ -2331,13 +2320,6 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
         { id: "smart-freeze-checkpoint-one", progress: 0.45, label: "OBSERVE" },
         { id: "smart-freeze-checkpoint-two", progress: 0.92, label: "FREEZE" }
       ],
-      sectionMarkers: [
-        { progress: 0.16, color: "#ffbd72" },
-        { progress: 0.45, color: "#9deeff" },
-        { progress: 0.76, color: "#e7a4ff" }
-      ],
-      safeZones: [0.16, 0.45, 0.76],
-      warningLights: [0.10, 0.22, 0.38, 0.52, 0.68, 0.84],
       starThresholds: {
         three: 1850,
         two: 1450
@@ -2362,21 +2344,21 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
       finishZone: { progress: 0, label: "START / FINISH" },
       healthDisplay: "points",
       damage: {
-        maxHealth: 3,
-        damagePerHit: 1
+        maxHealth: 5,
+        damagePerHit: 0.5
       },
       damageOnWallContact: true,
       timeFreeze: {
-        duration: 4,
-        cooldown: 8,
+        duration: 5,
+        cooldown: 3,
         startingCharges: 3,
         unlimitedCharges: true,
         cooldownAfterDuration: true
       },
       obstacles: {
         difficulty: "easy",
-        maxActive: 7,
-        speedMultiplier: 0.75,
+        maxActive: 3,
+        speedMultiplier: 0.5,
         layout: [
           {
             type: "trafficBarrier",
@@ -2498,13 +2480,6 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
         { id: "final-road-checkpoint-two", progress: 0.58, label: "SECTION 2" },
         { id: "final-road-checkpoint-three", progress: 0.88, label: "SECTION 3" }
       ],
-      sectionMarkers: [
-        { progress: 0.14, color: "#ffbd72" },
-        { progress: 0.43, color: "#9deeff" },
-        { progress: 0.73, color: "#e7a4ff" }
-      ],
-      safeZones: [0.14, 0.43, 0.73],
-      warningLights: [0.08, 0.18, 0.31, 0.44, 0.57, 0.72, 0.84],
       starThresholds: {
         three: 2600,
         two: 2100
@@ -4775,8 +4750,8 @@ __bundleFactories["src/game/RacingGame.js"] = function (__bundleExports) {
 
 __bundleFactories["src/game/TimeFreeze.js"] = function (__bundleExports) {
   const TIME_FREEZE_CONFIG = Object.freeze({
-    duration: 2.5,
-    cooldown: 10,
+    duration: 5,
+    cooldown: 3,
     maxCharges: 3,
     startingCharges: 1,
     unlimitedCharges: false,
@@ -5046,7 +5021,6 @@ __bundleFactories["src/rendering/Renderer.js"] = function (__bundleExports) {
       }
 
       this.ctx.drawImage(layer, 0, 0);
-      this.drawAnimatedMarkings(track, time);
       this.drawWarningLights(track, time);
     }
 

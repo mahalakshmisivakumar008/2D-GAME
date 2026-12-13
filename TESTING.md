@@ -11,6 +11,11 @@
 
 - No JavaScript page errors or console errors after reload and campaign navigation.
 - All twelve levels start successfully from the level selection system.
+- Every level starts with 1-3 active obstacles; Levels 1-7 use 2 and Levels 8-12 use 3.
+- Every level uses a 176-unit-wide road, 5 health points, 0.5 damage per collision,
+  a 5-second Time Freeze, and a 3-second cooldown.
+- Decorative warning lights, safe-zone overlays, section markers, and animated road markings
+  are disabled so the road remains clear.
 - Level 1 enters the training introduction; Levels 2-12 enter the playable race state.
 - Every level has at least one checkpoint and a valid obstacle layout.
 - Sprite loading succeeds for the player car and all four obstacle sprites.
@@ -32,18 +37,18 @@
 
 | Level | Title | Obstacles | Checkpoints | Time Freeze |
 | --- | --- | --- | --- | --- |
-| 1 | Beginner Training Road | 2 | 3 | 5s / 3s cooldown |
-| 2 | Moving Blocker Challenge | 3 | 3 | 4s / 6s cooldown |
-| 3 | Advanced Freeze Challenge | 4 | 3 | 3s / 8s cooldown |
-| 4 | Ultimate Time Freeze Challenge | 5 | 4 | 2s / 10s cooldown |
-| 5 | Easy Traffic Road | 3 | 1 | 5s / 3s cooldown |
-| 6 | Simple Moving Barriers | 4 | 1 | 5s / 5s cooldown |
-| 7 | Freeze and Drive Challenge | 4 | 2 | 5s / 5s cooldown |
-| 8 | Road Crossing Adventure | 5 | 2 | 4s / 6s cooldown |
-| 9 | Moving Gate Adventure | 6 | 2 | 4s / 6s cooldown |
-| 10 | Colorful Traffic Challenge | 6 | 3 | 4s / 6s cooldown |
-| 11 | Smart Freeze Adventure | 6 | 2 | 4s / 8s cooldown |
-| 12 | Final Road Adventure | 7 | 3 | 4s / 8s cooldown |
+| 1 | Beginner Training Road | 2 active | 3 | 5s / 3s cooldown |
+| 2 | Moving Blocker Challenge | 2 active | 3 | 5s / 3s cooldown |
+| 3 | Advanced Freeze Challenge | 2 active | 3 | 5s / 3s cooldown |
+| 4 | Ultimate Time Freeze Challenge | 2 active | 4 | 5s / 3s cooldown |
+| 5 | Easy Traffic Road | 2 active | 1 | 5s / 3s cooldown |
+| 6 | Simple Moving Barriers | 2 active | 1 | 5s / 3s cooldown |
+| 7 | Freeze and Drive Challenge | 2 active | 2 | 5s / 3s cooldown |
+| 8 | Road Crossing Adventure | 3 active | 2 | 5s / 3s cooldown |
+| 9 | Moving Gate Adventure | 3 active | 2 | 5s / 3s cooldown |
+| 10 | Colorful Traffic Challenge | 3 active | 3 | 5s / 3s cooldown |
+| 11 | Smart Freeze Adventure | 3 active | 2 | 5s / 3s cooldown |
+| 12 | Final Road Adventure | 3 active | 3 | 5s / 3s cooldown |
 
 ## Fixes Found During Phase 30
 
@@ -54,6 +59,16 @@
 - Replaced hardcoded Level 2/4 completion navigation with campaign-length-aware controls.
 - Added Continue, Retry, and Level Selection actions to all completion screen types.
 - Added a campaign-length argument to challenge result rendering to avoid hardcoded limits.
+
+## Simplification Fixes
+
+- Capped every level to 2 or 3 active obstacles.
+- Widened Levels 2-4 to the same 176-unit road width used by the rest of the campaign.
+- Standardized all levels to 5 health points and 0.5 damage per collision.
+- Standardized Time Freeze to 5 seconds with a 3-second cooldown.
+- Reduced obstacle speed multipliers and kept movement intervals predictable.
+- Converted the former four-lap final Level 4 to one manageable lap with four checkpoints.
+- Removed warning-light, safe-zone, section-marker, and animated-road-marking clutter.
 
 ## Final Validation
 
