@@ -2203,6 +2203,172 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
         two: 1750
       },
       freezePowerUps: []
+    },
+    {
+      name: "Traffic Maze Adventure",
+      location: "MAZEWAY PARKWAY",
+      surface: "#40564c",
+      infield: "#607a61",
+      accent: "#d3fb64",
+      sky: "#1c302c",
+      turnOutset: 210,
+      trackWidth: 176,
+      grip: 1,
+      timeLimit: 200,
+      laps: 1,
+      startPosition: { x: 300, y: 435, angle: 0 },
+      finishZone: { progress: 0, label: "START / FINISH" },
+      healthDisplay: "points",
+      damage: {
+        maxHealth: 3,
+        damagePerHit: 1
+      },
+      damageOnWallContact: true,
+      timeFreeze: {
+        duration: 4,
+        cooldown: 6,
+        startingCharges: 3,
+        unlimitedCharges: true,
+        cooldownAfterDuration: true
+      },
+      obstacles: {
+        difficulty: "easy",
+        maxActive: 7,
+        speedMultiplier: 0.75,
+        layout: [
+          {
+            type: "trafficBarrier",
+            progress: 0.08,
+            pattern: "horizontalSweep",
+            speed: 12,
+            movementBounds: { min: -34, max: 34 },
+            movementInterval: 7,
+            warningDuration: 0.5,
+            movementIndicator: true,
+            accentColor: "#ffbd72"
+          },
+          {
+            type: "trafficBarrier",
+            progress: 0.18,
+            pattern: "verticalSweep",
+            speed: 12,
+            movementBounds: { min: -34, max: 34 },
+            movementInterval: 7,
+            phaseOffset: 3.5,
+            warningDuration: 0.5,
+            movementIndicator: true,
+            accentColor: "#9deeff"
+          },
+          {
+            type: "slidingBarrier",
+            progress: 0.31,
+            pattern: "alternatingSlide",
+            speed: 16,
+            movementBounds: { min: -36, max: 36 },
+            movementInterval: 4,
+            directionWarningDuration: 0.8,
+            warningDuration: 0.5,
+            movementIndicator: true,
+            accentColor: "#e7a4ff"
+          },
+          {
+            type: "trafficBarrier",
+            progress: 0.44,
+            pattern: "horizontalSweep",
+            speed: 12,
+            movementBounds: { min: -34, max: 34 },
+            movementInterval: 7,
+            warningDuration: 0.5,
+            movementIndicator: true,
+            accentColor: "#ff715e"
+          },
+          {
+            type: "trafficBarrier",
+            progress: 0.58,
+            pattern: "verticalSweep",
+            speed: 12,
+            movementBounds: { min: -34, max: 34 },
+            movementInterval: 7,
+            phaseOffset: 3.5,
+            warningDuration: 0.5,
+            movementIndicator: true,
+            accentColor: "#79f5ff"
+          },
+          {
+            type: "slidingBarrier",
+            progress: 0.72,
+            pattern: "alternatingSlide",
+            speed: 16,
+            movementBounds: { min: -36, max: 36 },
+            movementInterval: 4,
+            directionWarningDuration: 0.8,
+            warningDuration: 0.5,
+            movementIndicator: true,
+            accentColor: "#d3fb64"
+          },
+          {
+            type: "trafficBarrier",
+            progress: 0.84,
+            pattern: "horizontalSweep",
+            speed: 12,
+            movementBounds: { min: -34, max: 34 },
+            movementInterval: 7,
+            warningDuration: 0.5,
+            movementIndicator: true,
+            accentColor: "#ffc078"
+          }
+        ],
+        dynamicTypes: []
+      },
+      challengeSequences: [
+        {
+          id: "maze-section-one",
+          label: "MAZE SECTION 1",
+          instruction: "FOLLOW THE WIDE OPENINGS · DRIVE NORMAL",
+          startProgress: 0,
+          checkpointId: "maze-checkpoint-one",
+          requiresFreeze: false,
+          points: 550,
+          multiplier: 1
+        },
+        {
+          id: "maze-section-two",
+          label: "MAZE SECTION 2",
+          instruction: "WATCH THE MOVING BARRIERS · KEEP YOUR LINE",
+          startProgress: 0.29,
+          checkpointId: "maze-checkpoint-two",
+          requiresFreeze: false,
+          points: 600,
+          multiplier: 1
+        },
+        {
+          id: "maze-section-three",
+          label: "MAZE SECTION 3",
+          instruction: "PRESS SPACE BEFORE THE FINAL CROSSING",
+          startProgress: 0.58,
+          checkpointId: "maze-checkpoint-three",
+          requiresFreeze: true,
+          points: 700,
+          multiplier: 1
+        }
+      ],
+      checkpoints: [
+        { id: "maze-checkpoint-one", progress: 0.29, label: "SECTION 1" },
+        { id: "maze-checkpoint-two", progress: 0.58, label: "SECTION 2" },
+        { id: "maze-checkpoint-three", progress: 0.88, label: "SECTION 3" }
+      ],
+      sectionMarkers: [
+        { progress: 0.14, color: "#ffbd72" },
+        { progress: 0.43, color: "#9deeff" },
+        { progress: 0.73, color: "#e7a4ff" }
+      ],
+      safeZones: [0.14, 0.43, 0.73],
+      warningLights: [0.08, 0.18, 0.31, 0.44, 0.58, 0.72, 0.84],
+      starThresholds: {
+        three: 2450,
+        two: 1950
+      },
+      freezePowerUps: []
     }
   ];
 
