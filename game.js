@@ -2343,6 +2343,173 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
         two: 1450
       },
       freezePowerUps: []
+    },
+    {
+      name: "Final Road Adventure",
+      location: "FINAL ROAD",
+      surface: "#40564c",
+      infield: "#607a61",
+      accent: "#d3fb64",
+      sky: "#1c302c",
+      turnOutset: 210,
+      trackWidth: 176,
+      grip: 1,
+      timeLimit: 210,
+      laps: 1,
+      finalChallenge: true,
+      completionTitle: "LEVEL 12 COMPLETE",
+      startPosition: { x: 300, y: 435, angle: 0 },
+      finishZone: { progress: 0, label: "START / FINISH" },
+      healthDisplay: "points",
+      damage: {
+        maxHealth: 3,
+        damagePerHit: 1
+      },
+      damageOnWallContact: true,
+      timeFreeze: {
+        duration: 4,
+        cooldown: 8,
+        startingCharges: 3,
+        unlimitedCharges: true,
+        cooldownAfterDuration: true
+      },
+      obstacles: {
+        difficulty: "easy",
+        maxActive: 7,
+        speedMultiplier: 0.75,
+        layout: [
+          {
+            type: "trafficBarrier",
+            progress: 0.08,
+            pattern: "horizontalSweep",
+            speed: 10,
+            movementBounds: { min: -34, max: 34 },
+            movementInterval: 7,
+            warningDuration: 0.5,
+            movementIndicator: true,
+            accentColor: "#ffbd72"
+          },
+          {
+            type: "trafficBarrier",
+            progress: 0.18,
+            pattern: "verticalSweep",
+            speed: 10,
+            movementBounds: { min: -34, max: 34 },
+            movementInterval: 7,
+            phaseOffset: 3.5,
+            warningDuration: 0.5,
+            movementIndicator: true,
+            accentColor: "#9deeff"
+          },
+          {
+            type: "slidingBarrier",
+            progress: 0.31,
+            pattern: "alternatingSlide",
+            speed: 16,
+            movementBounds: { min: -36, max: 36 },
+            movementInterval: 4,
+            directionWarningDuration: 0.8,
+            warningDuration: 0.5,
+            movementIndicator: true,
+            accentColor: "#e7a4ff"
+          },
+          {
+            type: "rotatingBarrier",
+            progress: 0.44,
+            pattern: "rotatingSweep",
+            rotationSpeed: 0.9,
+            movementInterval: 3.5,
+            warningDuration: 0.5,
+            movementIndicator: true,
+            accentColor: "#ff715e"
+          },
+          {
+            type: "trafficBarrier",
+            progress: 0.57,
+            pattern: "horizontalSweep",
+            speed: 10,
+            movementBounds: { min: -34, max: 34 },
+            movementInterval: 7,
+            warningDuration: 0.5,
+            movementIndicator: true,
+            accentColor: "#79f5ff"
+          },
+          {
+            type: "trafficBarrier",
+            progress: 0.72,
+            pattern: "verticalSweep",
+            speed: 10,
+            movementBounds: { min: -34, max: 34 },
+            movementInterval: 7,
+            phaseOffset: 3.5,
+            warningDuration: 0.5,
+            movementIndicator: true,
+            accentColor: "#d3fb64"
+          },
+          {
+            type: "slidingBarrier",
+            progress: 0.84,
+            pattern: "alternatingSlide",
+            speed: 16,
+            movementBounds: { min: -36, max: 36 },
+            movementInterval: 4,
+            directionWarningDuration: 0.8,
+            warningDuration: 0.5,
+            movementIndicator: true,
+            accentColor: "#ffc078"
+          }
+        ],
+        dynamicTypes: []
+      },
+      challengeSequences: [
+        {
+          id: "final-road-one",
+          label: "FINAL ROAD 1",
+          instruction: "FOLLOW THE WIDE OPENING · DRIVE NORMAL",
+          startProgress: 0,
+          checkpointId: "final-road-checkpoint-one",
+          requiresFreeze: false,
+          points: 550,
+          multiplier: 1
+        },
+        {
+          id: "final-road-two",
+          label: "FINAL ROAD 2",
+          instruction: "WATCH THE ROTATING BARRIER · KEEP YOUR LINE",
+          startProgress: 0.29,
+          checkpointId: "final-road-checkpoint-two",
+          requiresFreeze: false,
+          points: 600,
+          multiplier: 1
+        },
+        {
+          id: "final-road-three",
+          label: "FINAL ROAD 3",
+          instruction: "OBSERVE THE LAST GATE · PRESS SPACE WHEN READY",
+          startProgress: 0.58,
+          checkpointId: "final-road-checkpoint-three",
+          requiresFreeze: true,
+          points: 700,
+          multiplier: 1
+        }
+      ],
+      checkpoints: [
+        { id: "final-road-checkpoint-one", progress: 0.29, label: "SECTION 1" },
+        { id: "final-road-checkpoint-two", progress: 0.58, label: "SECTION 2" },
+        { id: "final-road-checkpoint-three", progress: 0.88, label: "SECTION 3" }
+      ],
+      sectionMarkers: [
+        { progress: 0.14, color: "#ffbd72" },
+        { progress: 0.43, color: "#9deeff" },
+        { progress: 0.73, color: "#e7a4ff" }
+      ],
+      safeZones: [0.14, 0.43, 0.73],
+      warningLights: [0.08, 0.18, 0.31, 0.44, 0.57, 0.72, 0.84],
+      starThresholds: {
+        three: 2600,
+        two: 2100
+      },
+      freezePowerUps: []
     }
   ];
 
@@ -5701,7 +5868,9 @@ __bundleFactories["src/rendering/Renderer.js"] = function (__bundleExports) {
         this.drawVictoryAnimation(victoryRemaining, level.accent);
       }
       this.drawText(
-        result.successful ? `${level.name.toUpperCase()} COMPLETE` : "CHALLENGE INCOMPLETE",
+        result.successful
+          ? (level.completionTitle || `${level.name.toUpperCase()} COMPLETE`)
+          : "CHALLENGE INCOMPLETE",
         500,
         124,
         {
