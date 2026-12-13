@@ -3597,17 +3597,24 @@ __bundleFactories["src/game/RacingGame.js"] = function (__bundleExports) {
           return;
         }
         if (input.wasPressed("Escape")
-          || this.isPointerPressed(input, 190, 503, 210, 44)) {
+          || this.isPointerPressed(input, 35, 505, 210, 58)) {
           this.menuScreen = "home";
           this.menuNoticeRemaining = 0;
           return;
         }
-        const cardWidth = 192;
-        const cardGap = 15;
-        const cardStartX = (1000 - (cardWidth * LEVELS.length + cardGap * (LEVELS.length - 1))) / 2;
+        const cardWidth = 222;
+        const cardHeight = 96;
+        const cardGapX = 14;
+        const cardGapY = 10;
+        const columns = 4;
+        const cardStartX = (1000 - (cardWidth * columns + cardGapX * (columns - 1))) / 2;
+        const cardStartY = 170;
         for (let index = 0; index < LEVELS.length; index += 1) {
-          const cardX = cardStartX + index * (cardWidth + cardGap);
-          if (!this.isPointerPressed(input, cardX, 220, cardWidth, 150)) continue;
+          const column = index % columns;
+          const row = Math.floor(index / columns);
+          const cardX = cardStartX + column * (cardWidth + cardGapX);
+          const cardY = cardStartY + row * (cardHeight + cardGapY);
+          if (!this.isPointerPressed(input, cardX, cardY, cardWidth, cardHeight)) continue;
           this.menuIndex = index;
           this.levelIndex = index;
           if (!this.progressManager.isLevelUnlocked(index)) {
@@ -3625,12 +3632,18 @@ __bundleFactories["src/game/RacingGame.js"] = function (__bundleExports) {
           this.moveMenuSelection(1);
         }
         if (input.wasPressed("Enter", "Space")
-          || this.isPointerPressed(input, 350, 415, 300, 58)) {
+          || this.isPointerPressed(input, 350, 505, 300, 58)) {
           this.startRace(this.menuIndex);
         }
-        if (input.wasPressed("Digit1", "Digit2", "Digit3", "Digit4")) {
-          const key = ["Digit1", "Digit2", "Digit3", "Digit4"].find((code) => input.wasPressed(code));
-          this.startRace(Number(key.slice(-1)) - 1);
+        const quickStartCodes = [
+          "Digit1", "Digit2", "Digit3", "Digit4", "Digit5",
+          "Digit6", "Digit7", "Digit8", "Digit9", "Digit0"
+        ];
+        const quickStartCode = quickStartCodes.find((code) => input.wasPressed(code));
+        if (quickStartCode) {
+          const digit = Number(quickStartCode.slice(-1));
+          const levelIndex = digit === 0 ? 9 : digit - 1;
+          this.startRace(levelIndex);
         }
         return;
       }
@@ -4293,7 +4306,8 @@ __bundleFactories["src/game/RacingGame.js"] = function (__bundleExports) {
         if (this.trainingResult) {
           renderer.drawTrainingResults(
             this.trainingResult,
-            this.progressManager.getRecord(this.levelIndex)
+            this.progressManager.getRecord(this.levelIndex),
+            this.levelIndex
           );
         } else if (this.challengeResult) {
           renderer.drawChallengeResults(
@@ -4440,43 +4454,50 @@ __bundleFactories["src/game/RacingGame.js"] = function (__bundleExports) {
         }
       );
 
-      const cardWidth = 192;
-      const cardGap = 15;
-      const startX = (1000 - (cardWidth * LEVELS.length + cardGap * (LEVELS.length - 1))) / 2;
+      const cardWidth = 222;
+      const cardHeight = 96;
+      const cardGapX = 14;
+      const cardGapY = 10;
+      const columns = 4;
+      const startX = (1000 - (cardWidth * columns + cardGapX * (columns - 1))) / 2;
+      const startY = 170;
       LEVELS.forEach((item, index) => {
-        const x = startX + index * (cardWidth + cardGap);
+        const column = index % columns;
+        const row = Math.floor(index / columns);
+        const x = startX + column * (cardWidth + cardGapX);
+        const y = startY + row * (cardHeight + cardGapY);
         const selected = index === this.menuIndex;
         const unlocked = this.progressManager.isLevelUnlocked(index);
         const record = this.progressManager.getRecord(index);
-        renderer.drawPanel(x, 220, cardWidth, 150, selected ? 0.95 : 0.76);
+        renderer.drawPanel(x, y, cardWidth, cardHeight, selected ? 0.95 : 0.76);
         ctx.save();
         ctx.strokeStyle = selected
           ? unlocked ? item.accent : "#ffbd72"
           : "rgba(255,255,255,0.1)";
         ctx.lineWidth = selected ? 2 : 1;
         ctx.beginPath();
-        ctx.roundRect(x, 220, cardWidth, 150, 12);
+        ctx.roundRect(x, y, cardWidth, cardHeight, 12);
         ctx.stroke();
         ctx.restore();
-        renderer.drawText(`TRACK 0${index + 1}`, x + 14, 242, {
+        renderer.drawText(`TRACK 0${index + 1}`, x + 14, y + 20, {
           size: 8,
           align: "left",
           color: unlocked ? item.accent : "#6f7a72",
           font: "'DM Mono', Consolas, monospace",
           weight: 500
         });
-        renderer.drawText(unlocked ? "UNLOCKED" : "LOCKED", x + cardWidth - 14, 242, {
+        renderer.drawText(unlocked ? "UNLOCKED" : "LOCKED", x + cardWidth - 14, y + 20, {
           size: 7,
           align: "right",
           color: unlocked ? "#b8c2b9" : "#ffbd72",
           font: "'DM Mono', Consolas, monospace",
           weight: 500
         });
-        renderer.drawText(item.name, x + cardWidth / 2, 281, {
-          size: item.name.length > 18 ? 14 : 17,
+        renderer.drawText(item.name, x + cardWidth / 2, y + 47, {
+          size: item.name.length > 19 ? 12 : 14,
           color: unlocked && selected ? "#f0f3e8" : "#77837a"
         });
-        renderer.drawText(`${item.laps} LAPS  ·  ${item.location}`, x + cardWidth / 2, 313, {
+        renderer.drawText(`${item.laps} LAPS  ·  ${item.location}`, x + cardWidth / 2, y + 66, {
           size: 8,
           color: unlocked ? "#9eaaa0" : "#68736b",
           font: "'DM Mono', Consolas, monospace",
@@ -4489,7 +4510,7 @@ __bundleFactories["src/game/RacingGame.js"] = function (__bundleExports) {
               ? `BEST ${record.bestScore.toLocaleString("en-US")}  ·  ${record.stars} STARS`
               : "NEW TRACK  ·  NO RECORD",
           x + cardWidth / 2,
-          345,
+          y + 84,
           {
             size: !unlocked ? 6 : 7,
             color: unlocked ? item.accent : "#ffbd72",
@@ -4499,7 +4520,7 @@ __bundleFactories["src/game/RacingGame.js"] = function (__bundleExports) {
         );
       });
       if (this.menuNoticeRemaining > 0) {
-        renderer.drawText(this.menuNotice, 500, 389, {
+        renderer.drawText(this.menuNotice, 500, 491, {
           size: 8,
           color: "#ffbd72",
           font: "'DM Mono', Consolas, monospace",
@@ -4509,7 +4530,7 @@ __bundleFactories["src/game/RacingGame.js"] = function (__bundleExports) {
       const unlocked = this.progressManager.isLevelUnlocked(this.menuIndex);
       renderer.drawButton(
         350,
-        415,
+        505,
         300,
         58,
         unlocked
@@ -4521,10 +4542,10 @@ __bundleFactories["src/game/RacingGame.js"] = function (__bundleExports) {
           selected: unlocked
         }
       );
-      renderer.drawButton(190, 503, 210, 44, "BACK TO MAIN MENU", {
+      renderer.drawButton(35, 505, 210, 58, "BACK TO MAIN MENU", {
         accent: "#dce5d2"
       });
-      renderer.drawText("CLICK A TRACK OR USE  ←  →  ·  ENTER TO START  ·  ESC TO GO BACK", 500, 568, {
+      renderer.drawText("CLICK A TRACK OR USE  ←  →  ·  ENTER TO START  ·  ESC TO GO BACK", 500, 582, {
         size: 7,
         color: "#a9b5aa",
         font: "'DM Mono', Consolas, monospace",
@@ -4654,6 +4675,38 @@ __bundleFactories["src/game/RacingGame.js"] = function (__bundleExports) {
           color: "#aab7ac",
           font: "'DM Mono', Consolas, monospace",
           weight: 400
+        });
+      }
+      if (this.states.currentName === GAME_STATES.LEVEL_COMPLETE) {
+        renderer.drawText(
+          `SCORE  ${this.getCurrentScore().toLocaleString("en-US")}  ·  TIME  ${this.formatTime(this.raceElapsed)}`,
+          500,
+          374,
+          {
+            size: 9,
+            color: "#dce5d2",
+            font: "'DM Mono', Consolas, monospace",
+            weight: 500
+          }
+        );
+        renderer.drawButton(205, 405, 250, 58, "R  REPLAY LEVEL", {
+          accent: "#dce5d2"
+        });
+        renderer.drawButton(
+          545,
+          405,
+          250,
+          58,
+          this.levelIndex < LEVELS.length - 1
+            ? `ENTER  CONTINUE TO LEVEL 0${this.levelIndex + 2}`
+            : "ENTER  TRACK SELECT",
+          {
+            accent: this.level.accent,
+            selected: true
+          }
+        );
+        renderer.drawButton(400, 468, 200, 42, "LEVEL SELECTION", {
+          accent: "#dce5d2"
         });
       }
     }
@@ -5771,7 +5824,7 @@ __bundleFactories["src/rendering/Renderer.js"] = function (__bundleExports) {
       );
     }
 
-    drawTrainingResults(result, bestRecord) {
+    drawTrainingResults(result, bestRecord, levelIndex) {
       this.drawPanel(152, 88, 696, 426, 0.97);
       this.drawText(result.successful ? "LEVEL COMPLETE" : "TRAINING INCOMPLETE", 500, 125, {
         size: 37,
@@ -5839,7 +5892,7 @@ __bundleFactories["src/rendering/Renderer.js"] = function (__bundleExports) {
         });
       });
 
-      this.drawButton(205, 405, 250, 58, "R  RESTART LEVEL 01", {
+      this.drawButton(205, 405, 250, 58, `R  RESTART LEVEL 0${levelIndex + 1}`, {
         accent: "#dce5d2"
       });
       this.drawButton(
@@ -5847,18 +5900,19 @@ __bundleFactories["src/rendering/Renderer.js"] = function (__bundleExports) {
         405,
         250,
         58,
-        result.successful ? "ENTER  CONTINUE TO LEVEL 02" : "CONTINUE  LOCKED",
+        result.successful && levelIndex < LEVELS.length - 1
+          ? `ENTER  CONTINUE TO LEVEL 0${levelIndex + 2}`
+          : result.successful
+            ? "ENTER  TRACK SELECT"
+            : "CONTINUE  LOCKED",
         {
           accent: result.successful ? "#d3fb64" : "#829087",
           disabled: !result.successful,
           selected: result.successful
         }
       );
-      this.drawText("ESC  TRACK SELECT", 500, 489, {
-        size: 8,
-        color: "#a9b5aa",
-        font: "'DM Mono', Consolas, monospace",
-        weight: 400
+      this.drawButton(400, 468, 200, 42, "LEVEL SELECTION", {
+        accent: "#dce5d2"
       });
     }
 
@@ -5973,7 +6027,9 @@ __bundleFactories["src/rendering/Renderer.js"] = function (__bundleExports) {
         250,
         58,
         result.successful
-          ? levelIndex < 3 ? `ENTER  CONTINUE TO LEVEL 0${levelIndex + 2}` : "ENTER  TRACK SELECT"
+          ? levelIndex < LEVELS.length - 1
+            ? `ENTER  CONTINUE TO LEVEL 0${levelIndex + 2}`
+            : "ENTER  TRACK SELECT"
           : "CONTINUE  LOCKED",
         {
           accent: result.successful ? level.accent : "#829087",
@@ -5981,11 +6037,8 @@ __bundleFactories["src/rendering/Renderer.js"] = function (__bundleExports) {
           selected: result.successful
         }
       );
-      this.drawText("ESC  TRACK SELECT", 500, 489, {
-        size: 8,
-        color: "#a9b5aa",
-        font: "'DM Mono', Consolas, monospace",
-        weight: 400
+      this.drawButton(400, 468, 200, 42, "LEVEL SELECTION", {
+        accent: "#dce5d2"
       });
     }
 
