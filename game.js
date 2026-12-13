@@ -1918,6 +1918,291 @@ __bundleFactories["src/game/levels.js"] = function (__bundleExports) {
         two: 1500
       },
       freezePowerUps: []
+    },
+    {
+      name: "Moving Gate Adventure",
+      location: "GATEWAY PARKWAY",
+      surface: "#40564c",
+      infield: "#607a61",
+      accent: "#9deeff",
+      sky: "#1c302c",
+      turnOutset: 210,
+      trackWidth: 176,
+      grip: 1,
+      timeLimit: 180,
+      laps: 1,
+      startPosition: { x: 300, y: 435, angle: 0 },
+      finishZone: { progress: 0, label: "START / FINISH" },
+      healthDisplay: "points",
+      damage: {
+        maxHealth: 3,
+        damagePerHit: 1
+      },
+      damageOnWallContact: true,
+      timeFreeze: {
+        duration: 4,
+        cooldown: 6,
+        startingCharges: 3,
+        unlimitedCharges: true,
+        cooldownAfterDuration: true
+      },
+      obstacles: {
+        difficulty: "easy",
+        maxActive: 6,
+        speedMultiplier: 0.75,
+        layout: [
+          {
+            type: "trafficBarrier",
+            progress: 0.08,
+            pattern: "horizontalSweep",
+            speed: 12,
+            movementBounds: { min: -34, max: 34 },
+            movementInterval: 7,
+            warningDuration: 0.5,
+            movementIndicator: true
+          },
+          {
+            type: "trafficBarrier",
+            progress: 0.24,
+            pattern: "verticalSweep",
+            speed: 12,
+            movementBounds: { min: -34, max: 34 },
+            movementInterval: 7,
+            phaseOffset: 3.5,
+            warningDuration: 0.5,
+            movementIndicator: true
+          },
+          {
+            type: "trafficBarrier",
+            progress: 0.40,
+            pattern: "horizontalSweep",
+            speed: 12,
+            movementBounds: { min: -34, max: 34 },
+            movementInterval: 7,
+            warningDuration: 0.5,
+            movementIndicator: true
+          },
+          {
+            type: "trafficBarrier",
+            progress: 0.57,
+            pattern: "verticalSweep",
+            speed: 12,
+            movementBounds: { min: -34, max: 34 },
+            movementInterval: 7,
+            phaseOffset: 3.5,
+            warningDuration: 0.5,
+            movementIndicator: true
+          },
+          {
+            type: "trafficBarrier",
+            progress: 0.74,
+            pattern: "horizontalSweep",
+            speed: 12,
+            movementBounds: { min: -34, max: 34 },
+            movementInterval: 7,
+            warningDuration: 0.5,
+            movementIndicator: true
+          },
+          {
+            type: "slidingBarrier",
+            progress: 0.86,
+            pattern: "alternatingSlide",
+            speed: 18,
+            movementBounds: { min: -38, max: 38 },
+            movementInterval: 4,
+            directionWarningDuration: 0.8,
+            warningDuration: 0.5,
+            movementIndicator: true
+          }
+        ],
+        dynamicTypes: []
+      },
+      challengeSequences: [
+        {
+          id: "moving-gate-one",
+          label: "MOVING GATE ROAD",
+          instruction: "DRIVE THROUGH WIDE OPENINGS · AVOID COLLISIONS",
+          startProgress: 0,
+          checkpointId: "moving-gate-checkpoint-one",
+          requiresFreeze: false,
+          points: 500,
+          multiplier: 1
+        },
+        {
+          id: "sliding-gate",
+          label: "SLIDING GATE",
+          instruction: "PRESS SPACE BEFORE THE SLIDING GATE · FREEZE FOR 4S",
+          startProgress: 0.45,
+          checkpointId: "moving-gate-checkpoint-two",
+          requiresFreeze: true,
+          points: 650,
+          multiplier: 1
+        }
+      ],
+      checkpoints: [
+        { id: "moving-gate-checkpoint-one", progress: 0.45, label: "GATE 1" },
+        { id: "moving-gate-checkpoint-two", progress: 0.92, label: "GATE 2" }
+      ],
+      starThresholds: {
+        three: 2000,
+        two: 1600
+      },
+      freezePowerUps: []
+    },
+    {
+      name: "Colorful Traffic Challenge",
+      location: "COLORWAY PARKWAY",
+      surface: "#40564c",
+      infield: "#607a61",
+      accent: "#d3fb64",
+      sky: "#1c302c",
+      turnOutset: 210,
+      trackWidth: 176,
+      grip: 1,
+      timeLimit: 190,
+      laps: 1,
+      startPosition: { x: 300, y: 435, angle: 0 },
+      finishZone: { progress: 0, label: "START / FINISH" },
+      healthDisplay: "points",
+      damage: {
+        maxHealth: 3,
+        damagePerHit: 1
+      },
+      damageOnWallContact: true,
+      timeFreeze: {
+        duration: 4,
+        cooldown: 6,
+        startingCharges: 3,
+        unlimitedCharges: true,
+        cooldownAfterDuration: true
+      },
+      obstacles: {
+        difficulty: "easy",
+        maxActive: 6,
+        speedMultiplier: 0.75,
+        layout: [
+          {
+            type: "trafficBarrier",
+            progress: 0.08,
+            pattern: "horizontalSweep",
+            speed: 12,
+            movementBounds: { min: -34, max: 34 },
+            movementInterval: 7,
+            warningDuration: 0.5,
+            movementIndicator: true,
+            accentColor: "#ffbd72"
+          },
+          {
+            type: "trafficBarrier",
+            progress: 0.18,
+            pattern: "verticalSweep",
+            speed: 12,
+            movementBounds: { min: -34, max: 34 },
+            movementInterval: 7,
+            phaseOffset: 3.5,
+            warningDuration: 0.5,
+            movementIndicator: true,
+            accentColor: "#9deeff"
+          },
+          {
+            type: "slidingBarrier",
+            progress: 0.38,
+            pattern: "alternatingSlide",
+            speed: 16,
+            movementBounds: { min: -36, max: 36 },
+            movementInterval: 4,
+            directionWarningDuration: 0.8,
+            warningDuration: 0.5,
+            movementIndicator: true,
+            accentColor: "#e7a4ff"
+          },
+          {
+            type: "trafficBarrier",
+            progress: 0.48,
+            pattern: "horizontalSweep",
+            speed: 12,
+            movementBounds: { min: -34, max: 34 },
+            movementInterval: 7,
+            warningDuration: 0.5,
+            movementIndicator: true,
+            accentColor: "#ff715e"
+          },
+          {
+            type: "trafficBarrier",
+            progress: 0.68,
+            pattern: "verticalSweep",
+            speed: 12,
+            movementBounds: { min: -34, max: 34 },
+            movementInterval: 7,
+            phaseOffset: 3.5,
+            warningDuration: 0.5,
+            movementIndicator: true,
+            accentColor: "#79f5ff"
+          },
+          {
+            type: "slidingBarrier",
+            progress: 0.78,
+            pattern: "alternatingSlide",
+            speed: 16,
+            movementBounds: { min: -36, max: 36 },
+            movementInterval: 4,
+            directionWarningDuration: 0.8,
+            warningDuration: 0.5,
+            movementIndicator: true,
+            accentColor: "#d3fb64"
+          }
+        ],
+        dynamicTypes: []
+      },
+      challengeSequences: [
+        {
+          id: "color-section-one",
+          label: "COLOR SECTION 1",
+          instruction: "DRIVE THROUGH THE FIRST WIDE OPENING",
+          startProgress: 0,
+          checkpointId: "color-checkpoint-one",
+          requiresFreeze: false,
+          points: 500,
+          multiplier: 1
+        },
+        {
+          id: "color-section-two",
+          label: "COLOR SECTION 2",
+          instruction: "WATCH THE MOVING BARRIERS · KEEP YOUR LINE",
+          startProgress: 0.29,
+          checkpointId: "color-checkpoint-two",
+          requiresFreeze: false,
+          points: 550,
+          multiplier: 1
+        },
+        {
+          id: "color-section-three",
+          label: "COLOR SECTION 3",
+          instruction: "PRESS SPACE FOR THE FINAL SLIDING BARRIER",
+          startProgress: 0.58,
+          checkpointId: "color-checkpoint-three",
+          requiresFreeze: true,
+          points: 650,
+          multiplier: 1
+        }
+      ],
+      checkpoints: [
+        { id: "color-checkpoint-one", progress: 0.29, label: "SECTION 1" },
+        { id: "color-checkpoint-two", progress: 0.58, label: "SECTION 2" },
+        { id: "color-checkpoint-three", progress: 0.88, label: "SECTION 3" }
+      ],
+      sectionMarkers: [
+        { progress: 0.14, color: "#ffbd72" },
+        { progress: 0.43, color: "#9deeff" },
+        { progress: 0.73, color: "#e7a4ff" }
+      ],
+      safeZones: [0.14, 0.43, 0.73],
+      warningLights: [0.08, 0.18, 0.38, 0.48, 0.68, 0.78],
+      starThresholds: {
+        three: 2200,
+        two: 1750
+      },
+      freezePowerUps: []
     }
   ];
 
@@ -1947,10 +2232,12 @@ __bundleFactories["src/game/Obstacle.js"] = function (__bundleExports) {
       phaseOffset = 0,
       syncGroup = null,
       warningDuration = 0,
+      directionWarningDuration = 0,
       movementIndicator = false,
       rotationDirection = direction,
       offset = 0,
       collisionHitbox = null,
+      accentColor = null,
       movementPhases = null,
       bossBarrier = false
     }) {
@@ -1977,6 +2264,7 @@ __bundleFactories["src/game/Obstacle.js"] = function (__bundleExports) {
       this.width = width;
       this.height = height;
       this.collisionHitbox = normalizeHitbox(collisionHitbox, { width, height });
+      this.accentColor = accentColor;
       this.speed = Math.max(0, speed);
       this.direction = direction < 0 ? -1 : 1;
       this.initialDirection = this.direction;
@@ -1998,8 +2286,10 @@ __bundleFactories["src/game/Obstacle.js"] = function (__bundleExports) {
       this.phaseOffset = phaseOffset;
       this.syncGroup = syncGroup;
       this.warningDuration = warningDuration;
+      this.directionWarningDuration = directionWarningDuration;
       this.movementIndicator = movementIndicator;
       this.warningRemaining = warningDuration;
+      this.directionWarningRemaining = 0;
       this.elapsed = 0;
       this.offset = offset;
       this.active = true;
@@ -2134,6 +2424,12 @@ __bundleFactories["src/game/Obstacle.js"] = function (__bundleExports) {
       if (this.movementMode === "alternate" && this.movementInterval > 0) {
         const intervalIndex = Math.floor((time + this.phaseOffset) / this.movementInterval);
         this.direction = this.initialDirection * (intervalIndex % 2 === 0 ? 1 : -1);
+        const intervalProgress = ((time + this.phaseOffset) % this.movementInterval)
+          / this.movementInterval;
+        const timeToDirectionChange = (1 - intervalProgress) * this.movementInterval;
+        this.directionWarningRemaining = timeToDirectionChange <= this.directionWarningDuration
+          ? timeToDirectionChange
+          : 0;
       }
 
       const { min, max } = this.movementBounds;
@@ -2227,12 +2523,26 @@ __bundleFactories["src/game/Obstacle.js"] = function (__bundleExports) {
         ctx.setLineDash([]);
         ctx.globalAlpha = 1;
       }
+      if (this.directionWarningRemaining > 0) {
+        ctx.strokeStyle = "#ffbd72";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, this.width / 2 + 10, this.height / 2 + 10, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
       if (this.sprite) {
         ctx.drawImage(this.sprite, -this.width / 2, -this.height / 2, this.width, this.height);
       } else {
         ctx.fillStyle = this.type === "slidingObstacle" ? "#ffbd72" : "#df584f";
         ctx.fillRect(-this.width / 2, -this.height / 2, this.width, this.height);
         ctx.strokeStyle = "#f2f0e5";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-this.width / 2, -this.height / 2, this.width, this.height);
+      }
+      if (this.accentColor) {
+        ctx.strokeStyle = this.accentColor;
         ctx.lineWidth = 2;
         ctx.strokeRect(-this.width / 2, -this.height / 2, this.width, this.height);
       }
@@ -2520,10 +2830,12 @@ __bundleFactories["src/game/ObstacleManager.js"] = function (__bundleExports) {
         phaseOffset: settings.phaseOffset ?? 0,
         syncGroup: settings.syncGroup ?? null,
         warningDuration: settings.warningDuration ?? type.warningDuration ?? 0,
+        directionWarningDuration: settings.directionWarningDuration ?? 0,
         movementIndicator: settings.movementIndicator ?? false,
         offset,
         rotationDirection: settings.rotationDirection ?? settings.direction ?? 1,
         collisionHitbox: settings.collisionHitbox ?? type.collisionHitbox,
+        accentColor: settings.accentColor ?? null,
         movementPhases,
         bossBarrier: settings.bossBarrier ?? false
       });
@@ -4567,6 +4879,30 @@ __bundleFactories["src/rendering/Renderer.js"] = function (__bundleExports) {
       ctx.font = "500 9px 'DM Mono', monospace";
       ctx.fillStyle = "rgba(255,255,255,0.25)";
       ctx.fillText("NEON APEX   //   RACE CIRCUIT", 500, 318);
+      const sectionMarkers = track.level.sectionMarkers;
+      if (Array.isArray(sectionMarkers)) {
+        sectionMarkers.forEach((marker, index) => {
+          const pointIndex = Math.floor(marker.progress * track.length);
+          const point = track.points[pointIndex];
+          const previous = track.points[(pointIndex + track.length - 1) % track.length];
+          const next = track.points[(pointIndex + 1) % track.length];
+          const angle = Math.atan2(next.y - previous.y, next.x - previous.x);
+          const normal = { x: -Math.sin(angle), y: Math.cos(angle) };
+          ctx.save();
+          ctx.translate(point.x, point.y);
+          ctx.rotate(angle);
+          ctx.fillStyle = marker.color;
+          ctx.globalAlpha = 0.42;
+          ctx.fillRect(-28, -track.width * 0.46, 56, track.width * 0.92);
+          ctx.globalAlpha = 0.9;
+          ctx.fillStyle = "#f0f3e8";
+          ctx.font = "700 8px 'DM Mono', monospace";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(`SECTION ${index + 1}`, 0, 0);
+          ctx.restore();
+        });
+      }
       ctx.restore();
     }
 
